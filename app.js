@@ -333,6 +333,16 @@
     return folded.slice(0, -1);
   }
 
+  /**
+   * Common base of long inflected words: "Packliste(n)", "comercial(es)", "internationaux".
+   * Seven letters must remain, which keeps apart most short words that only look related.
+   */
+  function rootOf(folded) {
+    if (folded.length < 8 || !/^[a-z]+$/.test(folded)) return folded;
+    const root = folded.replace(/oes$/, 'ao').replace(/(?:ais|aux)$/, 'al').replace(/e[nrsm]?$/, '');
+    return root.length >= 7 ? root : folded;
+  }
+
   const TOKEN_RE = /\.NET(?![\p{L}\p{N}])|[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:\.(?:js|JS|net|NET|io|py)(?![\p{L}\p{N}])|&[\p{L}\p{N}]{1,3}(?![\p{L}\p{N}]))?(?:\+\+|#)?(?:['’]\p{L}{1,6}(?!\p{L}))?/gu;
 
   /**
@@ -356,7 +366,7 @@
       const f = fold(raw);
       // "APIs" and "KPIs" end in "is", which the general rule keeps.
       const s = /^\p{Lu}{2,}s$/u.test(raw) ? f.slice(0, -1) : stem(f);
-      tokens.push({ raw, f, s, gap, start: m.index, end: m.index + raw.length });
+      tokens.push({ raw, f, s, root: rootOf(f), gap, start: m.index, end: m.index + raw.length });
       last = m.index + m[0].length;
     }
     return tokens;
@@ -376,7 +386,7 @@
   }
 
   function sameWord(a, b, turkish) {
-    return a.s === b.s || (turkish && (isTurkishInflection(a.f, b.f) || isTurkishInflection(b.f, a.f)));
+    return a.s === b.s || a.root === b.root || (turkish && (isTurkishInflection(a.f, b.f) || isTurkishInflection(b.f, a.f)));
   }
 
   const words = (s) => fold(s).trim().split(/\s+/).filter(Boolean);
@@ -574,18 +584,18 @@ Customs Brokerage|customs broker|gümrük müşavirliği|gümrük müşaviri
 Letter of Credit|letters of credit|L/C|akreditif|Akkreditiv|lettre de crédit|crédit documentaire|carta de crédito
 Bill of Lading|bills of lading|konşimento|Konnossement|connaissement|conocimiento de embarque
 HS Codes|HS code|GTIP|HS classification|tariff classification|Zolltarifnummer
-Certificate of Origin|certificates of origin|menşe şahadetnamesi|menşe belgesi|certificat d'origine|certificado de origen
-Commercial Invoice|ticari fatura|facture commerciale|factura comercial
+Certificate of Origin|certificates of origin|menşe şahadetnamesi|menşe belgesi|Ursprungszeugnis|certificat d'origine|certificado de origen
+Commercial Invoice|ticari fatura|Handelsrechnung|facture commerciale|factura comercial
 Packing List|çeki listesi|Packliste|liste de colisage
 Export Documentation|export documents|export paperwork|shipping documents|ihracat evrakları|ihracat belgeleri|ihracat dokümanları|Exportdokumente
 Trade Compliance|export compliance|export control|import compliance|Exportkontrolle
-Free Trade Agreements|serbest ticaret anlaşmaları
+Free Trade Agreements|serbest ticaret anlaşmaları|Freihandelsabkommen
 Foreign Trade|international trade|dış ticaret|uluslararası ticaret|Außenhandel|internationaler Handel|commerce extérieur|commerce international|comercio exterior|comercio internacional
 Landed Cost
 Cash Against Documents|documents against payment|vesaik mukabili
 Open Account Payment|mal mukabili
 Inward Processing|dahilde işleme
-Freight Forwarding|freight forwarder|Spedition|transitaire
+Freight Forwarding|freight forwarder|Spedition|transitaire|transitario
 Freight Quotations|freight rates|freight costs|navlun|navlun teklifi
 Supply Chain|supply chain management|SCM|tedarik zinciri|tedarik zinciri yönetimi|Lieferkette|chaîne d'approvisionnement|chaîne logistique|cadena de suministro
 Inventory Management|inventory control|stock control|stock management|stok yönetimi|stok takibi|envanter yönetimi|Bestandsmanagement|gestion des stocks|gestión de inventarios|gestión de stock
@@ -780,10 +790,10 @@ A/B Testing
 UX
 Technical Support|teknik destek
 Driving Licence|driving license|driver's license|sürücü belgesi|ehliyet|Führerschein|permis de conduire
-English|İngilizce|Englisch|anglais|inglés
-Turkish|Türkçe|Türkisch|turc|turco
-German|Almanca|Deutsch|allemand|alemán
-French|Fransızca|Französisch|français|francés
+English|İngilizce|Englisch|Englischkenntnisse|anglais|inglés
+Turkish|Türkçe|Türkisch|Türkischkenntnisse|turc|turco
+German|Almanca|Deutsch|Deutschkenntnisse|allemand|alemán
+French|Fransızca|Französisch|Französischkenntnisse|français|francés
 Spanish|İspanyolca|Spanisch|espagnol|español
 Italian|İtalyanca|Italienisch|italien|italiano
 Arabic|Arapça|Arabisch|arabe|árabe
@@ -1102,7 +1112,7 @@ Cross-Functional Collaboration|cross-functional teams|cross-functional`]
       const technical = /\p{Ll}\p{Lu}|[+#]$|\.(?:js|net|io|py)$/u.test(t.raw) || (/\d/.test(t.raw) && /^\p{Lu}/u.test(t.raw));
       // A single capitalised word counts only inside a list. Elsewhere it is a name or a sentence start.
       const listed = lang !== 'de' && !caps && i > 0 && /^\p{Lu}\p{Ll}{2,}/u.test(t.raw) && inListContext(tokens, i) &&
-        !/\n|[.:•*-]\s*$/.test(text.slice(tokens[i - 1].end, t.start));
+        !/\n|[.:•*\u2013\u2014-]\s*$/.test(text.slice(tokens[i - 1].end, t.start));
       if (acronym || technical) add('f' + t.s, t.raw, 2.2, i, 1);
       else if (lang === 'de' && GERMAN_COMPOUND.test(t.f)) add('f' + t.s, t.raw, 1.6, i, 1);
       else if (listed) add('f' + t.s, t.raw, 1.5, i, 1);
@@ -1259,7 +1269,6 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     return list.filter((t) => !seen.has(fold(t)) && seen.add(fold(t)));
   }
 
-  /** Strict check of the seven keys. Returns a clean copy that holds only known fields. */
   // Chat models add bold and code marks even when told not to. They would be printed as typed.
   const stripMarkdown = (s) => s.replace(/\*\*(?=\S)(.+?)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1');
 
@@ -1269,6 +1278,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     return numbered ? bullets.map((b) => b.replace(/^\d+[.)] /, '')) : bullets;
   }
 
+  /** Strict check of the seven keys. Returns a clean copy that holds only known fields. */
   function validateResponse(obj) {
     if (!isObject(obj)) throw new ResponseError('The response must be a JSON object.');
     const absent = RESPONSE_KEYS.filter((k) => !hasOwn(obj, k));

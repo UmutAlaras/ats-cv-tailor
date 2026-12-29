@@ -45,6 +45,19 @@ test('terms match whole words in both alphabets', () => {
   assert.equal(app.containsTerm('INCOTERMS 2020', 'incoterms'), true);
 });
 
+test('German and Spanish postings: finds inflected forms', () => {
+  const de = app.extractKeywords('Wir suchen Unterstützung für den Export und die Logistik.\nIhre Aufgaben:\n- Prüfung von Akkreditiven und Konnossementen\n- Erstellung von Handelsrechnungen, Packlisten und Zollanmeldungen\n- Sehr gute Englischkenntnisse sind von Vorteil');
+  assert.equal(de.lang, 'de');
+  has(de.keywords.map((k) => k.term), 'Akkreditiv', 'Konnossement', 'Handelsrechnung', 'Packliste', 'Zollanmeldung', 'Englischkenntnisse');
+  const es = app.extractKeywords('Buscamos una persona para el departamento de logística.\nFunciones:\n- Preparar facturas comerciales y certificados de origen\n- Contacto con los transitarios');
+  has(es.keywords.map((k) => k.term), 'Factura comercial', 'Certificado de origen', 'Transitario');
+});
+
+test('a city in the title is not a skill', () => {
+  const { keywords } = app.extractKeywords('Assistant import-export (H/F) \u2013 Lyon\n\nVotre mission est de suivre les expéditions pour notre équipe.');
+  hasNot(keywords.map((k) => k.term), 'Lyon');
+});
+
 test('detects the supported languages', () => {
   const samples = {
     en: 'We are looking for a colleague who will work with our team in the warehouse.',
