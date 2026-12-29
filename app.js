@@ -63,7 +63,7 @@
         { key: 'link', label: 'Link', type: 'text', wide: true, placeholder: 'github.com/you/project' },
         { key: 'startDate', label: 'Start date', type: 'text', placeholder: 'Jan 2025' },
         { key: 'endDate', label: 'End date', type: 'text', placeholder: 'Apr 2025' },
-        { key: 'technologies', label: 'Technologies', type: 'commas', rows: 2, help: 'Separate with commas.' },
+        { key: 'technologies', label: 'Technologies', type: 'commas', rows: 2, help: 'Separate with commas or line breaks.' },
         { key: 'bullets', label: 'Bullets', type: 'lines', rows: 4, help: 'One bullet per line.' }
       ]
     },
@@ -82,7 +82,7 @@
       prefix: 'skill', noun: 'skill group', title: (e) => [e.category || e.items.join(', ')],
       fields: [
         { key: 'category', label: 'Category', type: 'text', wide: true, placeholder: 'Data and reporting' },
-        { key: 'items', label: 'Skills', type: 'commas', rows: 3, help: 'Separate with commas.' }
+        { key: 'items', label: 'Skills', type: 'commas', rows: 3, help: 'Separate with commas or line breaks.' }
       ]
     },
     languages: {
@@ -171,6 +171,14 @@
     de: ['Heute', 'Aktuell'],
     fr: ["Aujourd'hui", 'Présent', 'Actuel'],
     es: ['Actualidad', 'Presente', 'Actual']
+  };
+  // For graduation dates such as "Jun 2027 (expected)".
+  const EXPECTED = {
+    en: ['expected', 'anticipated'],
+    tr: ['bekleniyor', 'beklenen', 'tahmini'],
+    de: ['voraussichtlich', 'erwartet'],
+    fr: ['prévu', 'prévue'],
+    es: ['previsto', 'prevista']
   };
 
   /* ===================================================================== *
@@ -435,7 +443,7 @@
     for (const ch of text) {
       if (ch === '(' || ch === '[') depth++;
       else if (ch === ')' || ch === ']') depth = Math.max(0, depth - 1);
-      if (ch === '\n' || (ch === ',' && depth === 0)) { out.push(current); current = ''; } else current += ch;
+      if (ch === '\n' || (/[,;]/.test(ch) && depth === 0)) { out.push(current); current = ''; } else current += ch;
     }
     out.push(current);
     return out;
@@ -462,7 +470,8 @@
     if (typeof v === 'string') list = type === 'commas' ? splitCommas(v) : v.split('\n');
     if (typeof v === 'number') list = [v];
     if (!Array.isArray(list)) return [];
-    return list.map((x) => toText(x).replace(/\s+/g, ' ')).map((x) => (type === 'lines' ? stripBulletMark(x) : x)).filter(Boolean);
+    const items = list.map((x) => toText(x).replace(/\s+/g, ' ')).map((x) => (type === 'lines' ? stripBulletMark(x) : x)).filter(Boolean);
+    return type === 'commas' ? uniqueTerms(items) : items;
   }
 
   function nextId(prefix, used) {
@@ -1134,7 +1143,8 @@ Cross-Functional Collaboration|cross-functional teams|cross-functional`]
   function profileForPrompt(profile) {
     const p = normalizeProfile(profile);
     // People also write their name or email in free text, and the UI promises not to send them.
-    const secrets = PERSONAL_KEYS.filter((k) => k !== 'headline' && k !== 'location').map((k) => p.personal[k]).filter((s) => s.length >= 5)
+    const secrets = PERSONAL_KEYS.filter((k) => k !== 'headline' && k !== 'location').map((k) => p.personal[k])
+      .flatMap((s) => [s, shortUrl(s)]).filter((s) => s.length >= 5) // a link may be written in full or in short
       .map((s) => new RegExp(s.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&'), 'giu'));
     const redact = (s) => secrets.reduce((text, secret) => text.replace(secret, '[private]'), s);
     const out = { headline: redact(p.personal.headline), summary: redact(p.summary) };
@@ -1250,13 +1260,22 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
   }
 
   /** Strict check of the seven keys. Returns a clean copy that holds only known fields. */
+  // Chat models add bold and code marks even when told not to. They would be printed as typed.
+  const stripMarkdown = (s) => s.replace(/\*\*(?=\S)(.+?)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1');
+
+  /** Removes "1. 2. 3." only from a complete numbered list, because "3. Liga" is not a list number. */
+  function stripListNumbers(bullets) {
+    const numbered = bullets.length > 1 && bullets.every((b, i) => b.startsWith(i + 1 + '. ') || b.startsWith(i + 1 + ') '));
+    return numbered ? bullets.map((b) => b.replace(/^\d+[.)] /, '')) : bullets;
+  }
+
   function validateResponse(obj) {
     if (!isObject(obj)) throw new ResponseError('The response must be a JSON object.');
     const absent = RESPONSE_KEYS.filter((k) => !hasOwn(obj, k));
     if (absent.length) throw new ResponseError('Missing ' + (absent.length > 1 ? 'keys' : 'key') + ' in the response: ' + absent.join(', ') + '.');
     const text = (v, path) => {
       if (typeof v !== 'string') throw new ResponseError(path + ' must be a string.');
-      return stripControl(v).normalize('NFC').replace(/\s+/g, ' ').trim();
+      return stripMarkdown(stripControl(v).normalize('NFC').replace(/\s+/g, ' ').trim());
     };
     const list = (v, path) => {
       if (!Array.isArray(v) || v.some((x) => typeof x !== 'string')) throw new ResponseError(path + ' must be an array of strings.');
@@ -1271,7 +1290,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
         if (!id) throw new ResponseError(at + '.id must not be empty.');
         const out = { id };
         if (withRole) out.role = text(e.role, at + '.role');
-        out.bullets = list(e.bullets, at + '.bullets').map(stripBulletMark).filter(Boolean);
+        out.bullets = stripListNumbers(list(e.bullets, at + '.bullets').map(stripBulletMark).filter(Boolean));
         return out;
       });
     };
@@ -1476,7 +1495,8 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     const lang = detectLanguage(tailoredText, options.jdLang || profileLang);
     const translated = lang !== profileLang;
     const audit = [];
-    const note = (level, text) => audit.push({ level, text });
+    // `about` is the exact line a warning refers to, so the warning can go once that line is edited.
+    const note = (level, text, about) => audit.push(about === undefined ? { level, text } : { level, text, about });
 
     const notInProfile = response.missingKeywords.filter((t) => !containsTerm(whole.index, t));
     const reallyMissing = notInProfile.filter((t) => !isSoftTerm(t));
@@ -1495,6 +1515,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
 
     /** Softer signals. Translation and synonyms trigger them too, so a person has to decide. */
     const warnAbout = (text, index, source, where) => {
+      const warn = (message) => note('warning', where + message + ' Check ' + quoteText(text), text);
       const fresh = new Map();
       for (const t of jdTerms) {
         // Across languages only known concepts can be compared.
@@ -1506,22 +1527,22 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
       }
       // German capitalises every noun, so names do not stand out there.
       if (lang !== 'de') for (const name of unknownNames(text, index, whole, translated)) fresh.set(fold(name), name);
-      if (fresh.size) note('warning', where + ' uses terms that are not in your Master Profile: ' + [...fresh.values()].join(', ') + '. Check ' + quoteText(text));
+      if (fresh.size) warn(' uses terms that are not in your Master Profile: ' + [...fresh.values()].join(', ') + '.');
 
       const soft = softMissing.filter((t) => containsTerm(index, t));
-      if (soft.length) note('warning', where + ' uses words that the AI itself lists as missing: ' + soft.join(', ') + '. Check ' + quoteText(text));
+      if (soft.length) warn(' uses words that the AI itself lists as missing: ' + soft.join(', ') + '.');
 
       const elsewhere = [...index.concepts].filter((id) => CONCEPTS[id].tool && whole.index.concepts.has(id) && !source.index.concepts.has(id)).map((id) => CONCEPTS[id].name);
       elsewhere.push(...ownTools.filter((t) => containsTerm(index, t) && !containsTerm(source.index, t)));
-      if (elsewhere.length) note('warning', where + ' mentions a tool that your profile states elsewhere, but not for this entry: ' + elsewhere.join(', ') + '. Check ' + quoteText(text));
+      if (elsewhere.length) warn(' mentions a tool that your profile states elsewhere, but not for this entry: ' + elsewhere.join(', ') + '.');
 
       const spelled = spelledNumbers(index).filter((n) => (n.years || n.value !== '1') && !source.numbers.has(n.needs)).map((n) => n.label);
-      if (spelled.length) note('warning', where + ' states a quantity in words that your profile text for it does not contain: ' + [...new Set(spelled)].join(', ') + '. Check ' + quoteText(text));
+      if (spelled.length) warn(' states a quantity in words that your profile text for it does not contain: ' + [...new Set(spelled)].join(', ') + '.');
 
       if (!translated) {
         const content = index.tokens.filter((t) => !ALL_STOPWORDS.has(t.f) && t.f.length > 3);
         const shared = content.filter((t) => source.index.stems.has(t.s)).length;
-        if (content.length >= 4 && shared / content.length < 0.2) note('warning', where + ' has text with little overlap with your own words. Check ' + quoteText(text));
+        if (content.length >= 4 && shared / content.length < 0.2) warn(' has text with little overlap with your own words.');
       }
     };
 
@@ -1879,33 +1900,64 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     return node;
   }
 
+  const EXPECTED_WORDS = new Set(Object.values(EXPECTED).flat().map(fold));
   const MONTH_LOOKUP = new Map();
   for (const table of [MONTHS_LONG, MONTHS]) {
     for (const names of Object.values(table)) names.forEach((m, i) => MONTH_LOOKUP.set(fold(m.replace('.', '')), i));
   }
 
-  /** Rewrites month names and "Present" in the output language. Everything else stays as typed. */
+  /** Rewrites month names, "Present" and "expected" in the output language. Everything else stays as typed. */
   function localizeDate(text, lang) {
     if (!hasOwn(HEADINGS, lang)) return text;
     if (Object.values(PRESENT).flat().some((w) => fold(w) === fold(text))) return PRESENT[lang][0];
     return text.replace(/\p{L}+\.?/gu, (w) => {
+      if (EXPECTED_WORDS.has(fold(w))) return EXPECTED[lang][0];
       const i = MONTH_LOOKUP.get(fold(w.replace('.', '')));
       return i === undefined ? w : MONTHS[lang][i];
     });
   }
 
-  const shortUrl = (s) => s.replace(/^https?:\/\/(?:www\.)?/i, '').replace(/\/+$/, '');
+  /** Link text for the CV: no scheme and none of the tracking parameters that apps add on copying. */
+  function shortUrl(s) {
+    let url = s.replace(/^https?:\/\/(?:www\.)?/i, '');
+    if (/^(?:[\w-]+\.)?(?:linkedin|github)\.com\//i.test(url)) url = url.replace(/[?#].*$/, '');
+    else url = url.replace(/(?:utm_[a-z]+|fbclid|gclid)=[^&#]*&?/gi, '').replace(/[?&]+(?=#|$)/, '');
+    return url.replace(/\/+$/, '');
+  }
 
-  /** Renders a profile-shaped object into the paper. */
-  function renderPaper(paper, cv, lang, translateDates) {
+  const cleanLine = (s) => stripControl(String(s)).normalize('NFC').replace(/\s+/g, ' ').trim();
+
+  /**
+   * Renders a profile-shaped object into the paper. Each line has a key. An edit replaces a line
+   * only while the text below it is still the text the user edited, so it can never land elsewhere.
+   * Returns the edits that were used. With `editable`, lines can be typed in and emptied lines stay visible.
+   */
+  function renderPaper(paper, cv, lang, translateDates, { edits = [], editable = false } = {}) {
     const labels = HEADINGS[lang] || HEADINGS.en;
     const out = document.createDocumentFragment();
+    const used = new Set();
     paper.lang = lang;
+
+    const line = (tag, className, text, key) => {
+      if (!text) return null;
+      const from = cleanLine(text);
+      const edit = edits.find((e) => e.key === key && e.from === from);
+      if (edit) used.add(edit);
+      if (edit && !edit.to && !editable) return null;
+      const node = el(tag, className, edit ? edit.to : text);
+      if (editable) {
+        node.dataset.edit = key;
+        node.dataset.from = from;
+        node.contentEditable = 'true';
+      }
+      return node;
+    };
+    const present = (nodes) => nodes.filter(Boolean);
 
     if (isProfileEmpty(cv)) {
       paper.lang = 'en';
       paper.replaceChildren(el('p', 'cv-empty', 'Fill in your Master Profile to see the CV here.'));
-      return;
+      return [];
     }
 
     const date = (s) => (translateDates ? localizeDate(s, lang) : s);
@@ -1914,49 +1966,66 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
 
     const c = cv.personal;
     const header = el('header', 'cv-header');
-    if (c.fullName) header.append(el('h1', 'cv-name', c.fullName));
-    if (c.headline) header.append(el('p', 'cv-headline', c.headline));
     const contact = joined([c.location, c.phone, c.email, shortUrl(c.linkedin), shortUrl(c.github), shortUrl(c.website)], ' | ');
-    if (contact) header.append(el('p', 'cv-contact', contact));
+    header.append(...present([
+      line('h1', 'cv-name', c.fullName, 'name'), line('p', 'cv-headline', c.headline, 'headline'), line('p', 'cv-contact', contact, 'contact')
+    ]));
     if (header.firstChild) out.append(header);
 
-    const section = (name, nodes) => {
+    const section = (name, content) => {
+      const nodes = present(content);
       if (!nodes.length) return;
       const s = el('section', 'cv-section');
       s.dataset.section = name;
       // Upper-cased here, not in CSS, so text copied from the PDF has the right Turkish letters.
-      s.append(el('h2', 'cv-section-title', labels[name].toLocaleUpperCase(lang)), ...nodes);
+      s.append(...present([line('h2', 'cv-section-title', labels[name].toLocaleUpperCase(lang), 'heading.' + name)]), ...nodes);
       out.append(s);
     };
-    const entry = (title, metas, bullets) => {
+    const entry = (id, title, metas, bullets) => {
       const d = el('div', 'cv-entry');
-      if (title) d.append(el('h3', 'cv-entry-title', title));
-      metas.filter(Boolean).forEach((m) => d.append(el('p', 'cv-entry-meta', m)));
-      if (bullets.length) {
+      d.append(...present([line('h3', 'cv-entry-title', title, id + '.title'), ...metas.map((m) => line('p', 'cv-entry-meta', m, id + '.meta'))]));
+      const items = present(bullets.map((b) => line('li', '', b, id + '.bullet')));
+      if (items.length) {
         const ul = el('ul', 'cv-bullets');
-        ul.append(...bullets.map((b) => el('li', '', b)));
+        ul.append(...items);
         d.append(ul);
       }
-      return d;
+      return d.firstChild ? d : null;
     };
     const filled = (name) => cv[name].filter((e) => !isEntryEmpty(name, e));
 
-    section('summary', cv.summary ? [el('p', 'cv-summary', cv.summary)] : []);
-    section('experience', filled('experience').map((e) => entry(joined([e.role, e.company], ', '), [joined([e.location, period(e)], ' | ')], e.bullets)));
-    section('projects', filled('projects').map((e) => entry(e.name || e.role, [
+    section('summary', [line('p', 'cv-summary', cv.summary, 'summary')]);
+    section('experience', filled('experience').map((e) => entry(e.id, joined([e.role, e.company], ', '), [joined([e.location, period(e)], ' | ')], e.bullets)));
+    section('projects', filled('projects').map((e) => entry(e.id, e.name || e.role, [
       joined([e.name ? e.role : '', shortUrl(e.link), period(e)], ' | '),
       e.technologies.length ? labels.technologies + ': ' + e.technologies.join(', ') : ''
     ], e.bullets)));
-    section('education', filled('education').map((e) => entry(joined([e.degree, e.institution], ', '), [joined([e.location, period(e)], ' | ')], e.details)));
+    section('education', filled('education').map((e) => entry(e.id, joined([e.degree, e.institution], ', '), [joined([e.location, period(e)], ' | ')], e.details)));
     section('skills', filled('skills').map((g) => {
-      const p = el('p', 'cv-skill-line');
-      if (g.category) p.append(el('strong', 'cv-skill-category', g.category + ':'), ' ');
-      p.append(g.items.join(', '));
+      const p = line('p', 'cv-skill-line', joined([g.category ? g.category + ':' : '', g.items.join(', ')], ' '), g.id);
+      // The category is bold. After an edit, it is whatever stands before the first colon.
+      const end = p && g.category ? p.textContent.indexOf(':', p.textContent.startsWith(g.category) ? g.category.length : 0) + 1 : 0;
+      if (end) p.replaceChildren(el('strong', 'cv-skill-category', p.textContent.slice(0, end)), p.textContent.slice(end));
       return p;
     }));
-    section('languages', filled('languages').map((l) => el('p', 'cv-line', l.name && l.level ? l.name + ' (' + l.level + ')' : l.name || l.level)));
-    section('certifications', filled('certifications').map((x) => el('p', 'cv-line', joined([x.name, x.issuer, date(x.date)], ', '))));
+    section('languages', filled('languages').map((l) => line('p', 'cv-line', l.name && l.level ? l.name + ' (' + l.level + ')' : l.name || l.level, l.id)));
+    section('certifications', filled('certifications').map((x) => line('p', 'cv-line', joined([x.name, x.issuer, date(x.date)], ', '), x.id)));
     paper.replaceChildren(out);
+    return [...used];
+  }
+
+  /** The rendered CV as plain text: one line per paragraph or bullet, blank lines between blocks. */
+  function paperText(paper) {
+    const blocks = [];
+    for (const box of paper.querySelectorAll('.cv-header, .cv-section')) {
+      let block = [];
+      for (const n of box.querySelectorAll('h1, h2, h3, p, li')) {
+        if (n.matches('.cv-entry + .cv-entry > :first-child')) { blocks.push(block); block = []; }
+        block.push((n.tagName === 'LI' ? '- ' : '') + cleanLine(n.textContent));
+      }
+      blocks.push(block);
+    }
+    return blocks.map((b) => b.join('\n')).join('\n\n') + '\n';
   }
 
   /* ===================================================================== *
@@ -1968,7 +2037,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     LIST_NAMES.map((n) => 'list-' + n + ' btn-add-' + n).join(' ') + ' profile-json profile-json-error ' +
     'section-jd jd-input jd-stats btn-clear-jd section-ai provider-status btn-tailor btn-cancel btn-copy-prompt btn-open-paste ai-status ' +
     'section-analysis analysis-source score-value score-meter score-meter-fill count-matched count-missing keywords-matched keywords-missing keywords-empty ' +
-    'section-audit audit-summary audit-list preview-toolbar btn-show-master btn-show-tailored page-estimate btn-discard-tailored btn-print print-hint paper-viewport cv-paper ' +
+    'section-audit audit-summary audit-list preview-toolbar btn-show-master btn-show-tailored page-estimate btn-edit-tailored btn-undo-edits btn-copy-text btn-discard-tailored btn-print print-hint edit-hint paper-viewport cv-paper ' +
     'modal-settings settings-provider settings-api-key btn-toggle-key settings-model model-suggestions btn-fetch-models settings-status btn-clear-keys btn-save-settings btn-close-settings ' +
     'modal-paste paste-input paste-error btn-apply-paste btn-close-paste modal-confirm confirm-message btn-confirm-ok btn-confirm-cancel modal-copy copy-output btn-close-copy toast').split(' ');
 
@@ -2072,6 +2141,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     result: null,              // that answer joined with the current profile
     copiedInputs: null,        // what the last copied prompt was built from
     view: 'master',
+    editing: false,            // lines of the tailored preview can be typed in
     jsonInvalid: false,
     persistProfile: true,      // false while an unreadable stored profile could not be backed up
     run: null,
@@ -2105,6 +2175,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
 
   /** Applies edits that still wait for the debounce, so actions never use outdated data. */
   function flushPending() {
+    commitEdit(document.activeElement);
     for (const name of Object.keys(COMMIT)) {
       if (!state.pending[name]) continue;
       unschedule(name);
@@ -2158,6 +2229,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
 
   /** Recomputes everything that depends on the profile, the job description or the AI result. */
   function refreshDerived() {
+    commitEdit(document.activeElement); // the preview is rebuilt below
     state.analysis = state.jd.trim() ? analyzeKeywords(state.jd, state.clean) : null;
     state.result = state.tailored ? joinTailored(state.tailored, state.clean) : null;
     if (!state.result) state.view = 'master';
@@ -2193,7 +2265,13 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     const joined = applyIntegrityGuard(profile, response, record);
     const audit = stale.map((text) => ({ level: 'warning', text }));
     if (moved.length) audit.push({ level: 'warning', text: 'These entries were renamed after the result, so your original bullets are used: ' + moved.join('; ') + '.' });
-    audit.push(...joined.audit);
+
+    const used = renderPaper(document.createElement('article'), joined.cv, joined.lang, joined.lang !== joined.profileLang, { edits: record.edits });
+    const lost = record.edits.filter((e) => !used.includes(e));
+    if (lost.length) audit.push({ level: 'warning', text: 'These edits are not shown, because the text below them has changed: ' + lost.map((e) => quoteText(e.to || 'left out: ' + e.from)).join('; ') + '.' });
+    const edited = new Set(used.map((e) => e.from));
+    audit.push(...joined.audit.filter((a) => a.about === undefined || !edited.has(cleanLine(a.about))));
+    if (used.length) audit.push({ level: 'info', text: used.length + (used.length === 1 ? ' line was' : ' lines were') + ' edited by you. Your own changes are not checked.' });
     return { ...joined, audit, stale: stale.length > 0 };
   }
 
@@ -2255,14 +2333,124 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     setPressed('btn-show-tailored', tailored);
     setDisabled('btn-show-tailored', !state.result);
     setDisabled('btn-discard-tailored', !state.result);
+    setDisabled('btn-edit-tailored', !state.result || Boolean(state.run));
+    if (!tailored) state.editing = false;
+    renderEditControls();
     const paper = $('cv-paper');
     if (!paper) return;
-    if (tailored) renderPaper(paper, state.result.cv, state.result.lang, state.result.lang !== state.result.profileLang);
-    else renderPaper(paper, state.clean, profileLanguage(state.clean), false);
+    const { edit, from } = document.activeElement && paper.contains(document.activeElement) ? document.activeElement.dataset : {};
+    renderCurrent(paper, state.editing);
+    if (edit) {
+      const again = editableLines().find((n) => n.dataset.edit === edit && n.dataset.from === from);
+      if (again) again.focus();
+    }
     updatePageEstimate();
   }
 
+  /** Renders the version the user has chosen, with the user's edits. */
+  function renderCurrent(paper, editable) {
+    const r = state.result;
+    if (state.view === 'tailored' && r) renderPaper(paper, r.cv, r.lang, r.lang !== r.profileLang, { edits: state.tailored.edits, editable });
+    else renderPaper(paper, state.clean, profileLanguage(state.clean), false);
+  }
+
+  const editableLines = () => [...document.querySelectorAll('#cv-paper [data-edit]')];
+
+  function renderEditControls() {
+    setPressed('btn-edit-tailored', state.editing);
+    setHidden('btn-undo-edits', !(state.view === 'tailored' && state.tailored && state.tailored.edits.length));
+    setHidden('edit-hint', !state.editing);
+    setHidden('print-hint', state.editing);
+  }
+
+  function setEditing(on) {
+    flushPending();
+    state.editing = Boolean(on && state.result);
+    if (state.editing) state.view = 'tailored';
+    renderAnalysis();
+    renderPreview();
+  }
+
+  /** Stores what stands in an edited line. The preview is not rebuilt, so the next click still lands. */
+  function commitEdit(node) {
+    if (!node || !state.tailored || !node.dataset || node.dataset.edit === undefined) return;
+    const { edit: key, from } = node.dataset;
+    const to = cleanLine(node.textContent);
+    const { edits } = state.tailored;
+    const before = edits.find((e) => e.key === key && e.from === from);
+    if (to === (before ? before.to : from)) return;
+    state.tailored.edits = edits.filter((e) => e !== before);
+    if (to !== from) state.tailored.edits.push({ key, from, to });
+    if (!to) node.replaceChildren(); // browsers leave a <br>, which would hide the placeholder
+    saveTailored();
+    state.result = joinTailored(state.tailored, state.clean);
+    afterPointer(() => {
+      renderAudit();
+      renderEditControls();
+      updatePageEstimate();
+    });
+  }
+
+  // Pressing the mouse ends an edit. If the panels moved before the button is released,
+  // the click would miss its target, so they wait for the release.
+  let pointerDown = false, waiting = null;
+  function afterPointer(render) {
+    if (pointerDown) waiting = render;
+    else render();
+  }
+  function onPointer(event) {
+    pointerDown = event.type === 'pointerdown';
+    if (!pointerDown && waiting) {
+      setTimeout(waiting, 0); // after the click event
+      waiting = null;
+    }
+  }
+
+  function onEditKey(event) {
+    const node = event.target.closest('[data-edit]');
+    if (!node || event.isComposing) return;
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      const lines = editableLines();
+      const next = lines[lines.indexOf(node) + (event.shiftKey ? -1 : 1)];
+      if (next) next.focus();
+      else node.blur();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      const edit = state.tailored.edits.find((e) => e.key === node.dataset.edit && e.from === node.dataset.from);
+      node.textContent = edit ? edit.to : node.dataset.from;
+      node.blur();
+    }
+  }
+
+  // A line stays one line of plain text, whatever is typed, pasted or dropped.
+  function onEditInput(event) {
+    if (!event.target.closest || !event.target.closest('[data-edit]')) return;
+    const text = event.dataTransfer ? event.dataTransfer.getData('text/plain') : event.data;
+    if (/^insert(?:Paragraph|LineBreak)$|^format/.test(event.inputType)) event.preventDefault();
+    else if (/^insertFrom(?:Paste|Drop)/.test(event.inputType)) {
+      event.preventDefault();
+      if (text) document.execCommand('insertText', false, text.replace(/\s+/g, ' '));
+    }
+  }
+
+  async function undoEdits() {
+    const n = state.tailored ? state.tailored.edits.length : 0;
+    if (!n || !(await confirmDialog('Undo ' + (n === 1 ? 'your edit' : 'all ' + n + ' edits') + ' in the tailored CV?'))) return;
+    state.tailored.edits = [];
+    saveTailored();
+    refreshDerived();
+    focusOn('btn-edit-tailored');
+  }
+
+  /** A new AI result replaces the old one, so edits by hand need a yes first. */
+  async function mayReplaceEdits() {
+    const n = state.tailored ? state.tailored.edits.length : 0;
+    return !n || confirmDialog('A new result replaces the tailored CV, including ' + (n === 1 ? 'the line' : 'the ' + n + ' lines') + ' you edited. Continue?');
+  }
+
   function setView(view) {
+    flushPending();
     state.view = view === 'tailored' && state.result ? 'tailored' : 'master';
     renderAnalysis();
     renderPreview();
@@ -2392,15 +2580,15 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
   }
 
   /** Shared path for API answers and pasted answers: parse, validate, guard, show. */
-  function acceptAiText(text, source, inputs) {
+  function acceptAiText(text, inputs) {
     const raw = extractJson(text);
     const response = validateResponse(raw);
-    state.tailored = { response, audit: [], source, ...inputs, ignoredKeys: unknownKeys(raw) };
+    state.tailored = { response, ...inputs, ignoredKeys: unknownKeys(raw), edits: [] };
     state.view = 'tailored';
+    state.editing = false;
     refreshDerived();
-    const { audit } = state.result;
-    state.tailored.audit = audit;
     saveTailored();
+    const { audit } = state.result;
     const removed = audit.filter((a) => a.level === 'removed').length;
     const warnings = audit.filter((a) => a.level === 'warning').length;
     if (removed || warnings) setAiStatus('Tailored CV ready: ' + removed + ' removed, ' + warnings + (warnings === 1 ? ' warning' : ' warnings') + '. Read the integrity audit before you send it.', 'warn');
@@ -2412,6 +2600,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     const focused = document.activeElement;
     setDisabled('btn-tailor', running);
     setHidden('btn-cancel', !running);
+    setDisabled('btn-edit-tailored', running || !state.result); // the answer will replace this text
     if (running && focused && focused === $('btn-tailor')) focusOn('btn-cancel');
     if (!running && focused && focused === $('btn-cancel')) focusOn('btn-tailor');
   }
@@ -2447,6 +2636,8 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
       focusOn('settings-api-key');
       return;
     }
+    if (!(await mayReplaceEdits()) || state.run) return;
+    if (state.editing) setEditing(false);
     const inputs = snapshotInputs();
     const run = { controller: new AbortController(), inputs, timedOut: false, timer: 0 };
     run.timer = setTimeout(() => { run.timedOut = true; run.controller.abort(); }, REQUEST_TIMEOUT_MS);
@@ -2458,7 +2649,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
         provider, model, key, prompt: buildPrompt(state.clean, state.jd), signal: run.controller.signal,
         onStatus: (message) => { if (state.run === run) setAiStatus(message, 'busy'); }
       });
-      if (state.run === run) acceptAiText(text, label + ' / ' + model, inputs);
+      if (state.run === run) acceptAiText(text, inputs);
     } catch (e) {
       if (state.run === run) setAiStatus(describeRunError(e, run, label), 'error');
     } finally {
@@ -2470,20 +2661,37 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     }
   }
 
+  /** Copies to the clipboard, or shows the text for copying by hand. Resolves with true if it was copied. */
+  async function copyOut(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (e) {
+      setValue('copy-output', text);
+      openDialog('modal-copy');
+      const box = $('copy-output');
+      if (box) { box.focus(); box.select(); }
+      return false;
+    }
+  }
+
+  async function copyCvText() {
+    flushPending();
+    if (isProfileEmpty(state.clean)) { toast('Your Master Profile is empty, so there is nothing to copy.', 'error'); return; }
+    const paper = document.createElement('article');
+    renderCurrent(paper, false);
+    if (await copyOut(paperText(paper))) toast((state.view === 'tailored' ? 'Tailored' : 'Master') + ' CV copied as plain text.');
+  }
+
   async function copyPrompt() {
     if (refuse(missingInput(true))) return;
     const { combined } = buildPrompt(state.clean, state.jd);
     // A pasted answer is judged against the data in this prompt, even if that data changes first.
     state.copiedInputs = snapshotInputs();
-    try {
-      await navigator.clipboard.writeText(combined);
+    if (await copyOut(combined)) {
       setAiStatus('Prompt copied. Paste it into any AI chat, then use Paste AI JSON Response.', 'ok');
       toast('AI prompt copied.');
-    } catch (e) {
-      setValue('copy-output', combined);
-      openDialog('modal-copy');
-      const box = $('copy-output');
-      if (box) { box.focus(); box.select(); }
+    } else {
       setAiStatus('The browser blocked the clipboard. Copy the prompt from the dialog.', 'warn');
     }
   }
@@ -2495,7 +2703,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     if (box) box.setAttribute('aria-invalid', String(Boolean(message)));
   }
 
-  function applyPaste() {
+  async function applyPaste() {
     const box = $('paste-input');
     if (!box) return;
     const problem = missingInput(false);
@@ -2506,8 +2714,9 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
       showPasteError(e.message);
       return;
     }
+    if (!(await mayReplaceEdits())) return;
     cancelRun();
-    acceptAiText(box.value, 'MANUAL PASTE', state.copiedInputs || snapshotInputs());
+    acceptAiText(box.value, state.copiedInputs || snapshotInputs());
     box.value = '';
     showPasteError('');
     closeDialog('modal-paste');
@@ -2752,6 +2961,15 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     toast('Profile imported.');
   }
 
+  async function discardTailored() {
+    if (!state.tailored || !(await confirmDialog('Discard the tailored CV? This cannot be undone. Your Master Profile stays as it is.'))) return;
+    state.tailored = null;
+    saveTailored();
+    refreshDerived();
+    setAiStatus('Tailored version discarded.');
+    focusOn('btn-show-master');
+  }
+
   function exportProfile() {
     flushPending();
     const url = URL.createObjectURL(new Blob([JSON.stringify(state.clean, null, 2) + '\n'], { type: 'application/json' }));
@@ -2771,6 +2989,11 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     replaceProfile(emptyProfile(), false);
     state.persistProfile = true;
     const cleared = storage.clearAll();
+    // An empty profile marks this browser as used. Without it, the next visit would show the sample again.
+    if (cleared) {
+      storage.set(KEYS.profile, JSON.stringify(state.clean));
+      storage.set(KEYS.jd, '');
+    }
     state.settings = loadSettings();
     renderProviderStatus();
     setAiStatus('Ready.');
@@ -2787,6 +3010,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
   // beforeprint also fires for Ctrl+P, so both ways give the PDF the same file name.
   let beforePrint = null;
   function onBeforePrint() {
+    if (state.editing) setEditing(false); // emptied lines must not print as gaps
     flushPending();
     if (beforePrint || isProfileEmpty(state.clean)) return;
     const root = document.documentElement;
@@ -2838,14 +3062,15 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
 
     on('btn-show-master', 'click', () => setView('master'));
     on('btn-show-tailored', 'click', () => setView('tailored'));
-    on('btn-discard-tailored', 'click', () => {
-      state.tailored = null;
-      saveTailored();
-      refreshDerived();
-      setAiStatus('Tailored version discarded.');
-      focusOn('btn-show-master');
-    });
+    on('btn-discard-tailored', 'click', discardTailored);
+    on('btn-edit-tailored', 'click', () => setEditing(!state.editing));
+    on('btn-undo-edits', 'click', undoEdits);
+    on('btn-copy-text', 'click', copyCvText);
     on('btn-print', 'click', printCv);
+    for (const type of ['pointerdown', 'pointerup', 'pointercancel']) document.addEventListener(type, onPointer, true);
+    on('cv-paper', 'keydown', onEditKey);
+    on('cv-paper', 'beforeinput', onEditInput);
+    on('cv-paper', 'focusout', (e) => commitEdit(e.target));
 
     on('settings-provider', 'change', (e) => {
       stopModelRequest();
@@ -2889,14 +3114,15 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     try {
       return {
         response: validateResponse(record.response),
-        audit: [], // recomputed from the response on every refresh
-        source: toText(record.source) || 'UNKNOWN',
         profileHash: toText(record.profileHash),
         jdHash: toText(record.jdHash),
         jdTerms: toTextList(record.jdTerms),
         jdLang: typeof record.jdLang === 'string' && hasOwn(HEADINGS, record.jdLang) ? record.jdLang : '',
         anchors: isObject(record.anchors) ? record.anchors : {},
-        ignoredKeys: toTextList(record.ignoredKeys)
+        ignoredKeys: toTextList(record.ignoredKeys),
+        edits: (Array.isArray(record.edits) ? record.edits : [])
+          .filter((e) => isObject(e) && [e.key, e.from, e.to].every((v) => typeof v === 'string'))
+          .map((e) => ({ key: e.key, from: cleanLine(e.from), to: cleanLine(e.to) }))
       };
     } catch (e) {
       return null; // a damaged result can simply be generated again
@@ -2951,7 +3177,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     normalizeProfile, isProfileEmpty, profileHash, detectLanguage, fold, tokenize, extractKeywords, analyzeKeywords,
     containsTerm: (text, term) => containsTerm(indexText(text), term),
     buildPrompt, extractJson, validateResponse, parseAiJson, extractNumbers, applyIntegrityGuard, describeHttpError,
-    cleanApiKey, localizeDate, toAsciiFilename, splitCommas,
+    cleanApiKey, localizeDate, shortUrl, toAsciiFilename, splitCommas,
     getSampleProfile: () => normalizeProfile(SAMPLE_PROFILE),
     getSampleJd: () => SAMPLE_JD,
     getResponseSchema: () => JSON.parse(JSON.stringify(RESPONSE_SCHEMA))

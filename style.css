@@ -461,7 +461,8 @@
   }
 
   /* The thick lower edge keeps the pressed state readable without colour. */
-  .toggle-group .btn[aria-pressed="true"] {
+  .toggle-group .btn[aria-pressed="true"],
+  .toolbar-actions .btn[aria-pressed="true"] {
     position: relative;
     padding-bottom: 0.125rem;
     border-color: var(--text);
@@ -1103,6 +1104,25 @@
 #cv-paper .cv-empty {
   margin: 0;
   color: #595959;
+}
+
+/* --- Editing on screen (outlines do not move the text) -------------------- */
+
+@media screen {
+  #cv-paper [data-edit] {
+    outline: 1px dashed #b5b5b5;
+    cursor: text;
+  }
+
+  #cv-paper [data-edit]:focus {
+    outline: 2px solid #000;
+  }
+
+  #cv-paper [data-edit]:empty::before {
+    content: "Left out";
+    color: #595959;
+    font-style: italic;
+  }
 }
 
 /* --- Page breaks --------------------------------------------------------- */

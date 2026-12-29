@@ -11,6 +11,8 @@ It exists because AI-written CVs often contain invented facts, and because many 
 - Mode A: tailoring with your own API key for Google Gemini, OpenAI or Anthropic.
 - Mode B: copy a prompt into any AI chat and paste the JSON answer back. No key needed.
 - Integrity audit that lists everything it removed or could not confirm.
+- Line-by-line editing of the tailored CV in the preview.
+- Copy as plain text, for application forms with a text field.
 - A4 preview with a page estimate, for both the master and the tailored version.
 - PDF export through the browser's print function: one column, standard fonts, no images or tables.
 - Everything is saved in your browser. A fictional sample profile is included.
@@ -57,6 +59,12 @@ Open **Settings**, choose a provider, paste a key and save. Then paste a job des
 
 The pasted answer goes through the same validation and integrity checks as Mode A.
 
+## Edit the tailored CV
+
+Select **Edit text** above the preview and click a line to change it. An emptied line is left out of the CV. Enter goes to the next line, Esc undoes the current one, and **Undo edits** restores all of them.
+
+Edits belong to the current result. They are saved with it, and a new AI result replaces them after asking. New facts belong in the Master Profile, so that every later CV can use them. Your own edits are not checked by the integrity guard.
+
 ## Export the PDF
 
 Select **Print / Save PDF**, or press Ctrl+P (Cmd+P on a Mac). In the print dialog:
@@ -66,6 +74,8 @@ Select **Print / Save PDF**, or press Ctrl+P (Cmd+P on a Mac). In the print dial
 - **Headers and footers**: off
 
 The version shown in the preview is the one that prints. Native printing keeps the CV as real text that can be selected, searched and parsed. Tools that take a picture of the page and put it in a PDF do not.
+
+For portals that ask for text instead of a file, **Copy text** copies the same version without line breaks inside sentences.
 
 ## How the integrity guard works
 
@@ -144,9 +154,9 @@ This is the format of the JSON view and of exported files. Missing fields are fi
 
 ## Privacy and security
 
-**Stored in this browser (`localStorage`):** your profile, the job description, the last AI result, and your settings including API keys. **Reset all** deletes all of it. Exported files never contain API keys.
+**Stored in this browser (`localStorage`):** your profile, the job description, the last AI result, and your settings including API keys. **Reset all** deletes all of it and leaves an empty form. Exported files never contain API keys.
 
-**Sent to the AI provider:** the job description and your profile without the name, email, phone, location and link fields. If your name, email, phone number or links also appear in other text, exact matches of five characters or more are replaced with `[private]`. Other personal details that you write in free text, such as a city in your summary, are sent. In Mode A, requests go straight from your browser to the provider you chose. There is no analytics or tracking.
+**Sent to the AI provider:** the job description and your profile without the name, email, phone, location and link fields. If your name, email, phone number or links also appear in other text, exact matches of five characters or more are replaced with `[private]`, links also in their short form. Other personal details that you write in free text, such as a city in your summary, are sent. In Mode A, requests go straight from your browser to the provider you chose. There is no analytics or tracking.
 
 **API keys:**
 
@@ -157,9 +167,9 @@ This is the format of the JSON view and of exported files. Missing fields are fi
 
 ## Output languages
 
-The AI writes the CV in the language of the job description. Section headings and month names are localised for English, Turkish, German, French and Spanish. In other languages the headings are normally English, and similar languages can be mistaken for one of the five: a Portuguese posting, for example, gets Spanish headings.
+The AI writes the CV in the language of the job description. Section headings, month names and words such as "Present" and "expected" in dates are localised for English, Turkish, German, French and Spanish. In other languages the headings are normally English, and similar languages can be mistaken for one of the five: a Portuguese posting, for example, gets Spanish headings.
 
-These stay as you typed them: skills and their categories, companies, project names, technologies, education, languages, certifications and locations. Entries that the AI leaves out are kept in the language of your profile. For a CV fully in one language, translate those fields in your profile.
+These stay as you typed them: skills and their categories, companies, project names, technologies, education, languages, certifications and locations. Entries that the AI leaves out are kept in the language of your profile. For a CV fully in one language, change those lines with **Edit text**, or keep a second profile file in that language.
 
 ## Known limits
 
@@ -170,11 +180,22 @@ These stay as you typed them: skills and their categories, companies, project na
 - The page count is an estimate. Check the print preview.
 - With the app open in two tabs, the last edit wins. The other tab shows a notice to reload.
 
+## Tests
+
+The tests need Node.js 22 or later and no packages:
+
+```sh
+node --test
+```
+
+They cover the integrity guard, the answer parser, the prompt, the keyword scan and the page structure. GitHub Actions runs them for every pull request and every push to `main`.
+
 ## Project structure
 
 ```text
 index.html   Page structure, dialogs and content security policy
 style.css    Screen interface, A4 preview and print rules
 app.js       State, keyword scan, prompt, providers, integrity guard, preview
+tests/       Tests for the pure functions and the page structure
 README.md    This file
 ```

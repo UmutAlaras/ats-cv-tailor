@@ -268,11 +268,15 @@
           </div>
           <span id="page-estimate" class="readout">EST. 1 PAGE</span>
           <div class="toolbar-actions">
+            <button type="button" class="btn btn-small" id="btn-edit-tailored" aria-pressed="false" aria-describedby="edit-hint" disabled>Edit text</button>
+            <button type="button" class="btn btn-small" id="btn-undo-edits" hidden>Undo edits</button>
             <button type="button" class="btn btn-small" id="btn-discard-tailored" disabled>Discard tailored</button>
+            <button type="button" class="btn btn-small" id="btn-copy-text">Copy text</button>
             <button type="button" class="btn btn-small btn-primary" id="btn-print" aria-describedby="print-hint">Print / Save PDF</button>
           </div>
         </div>
         <p id="print-hint" class="print-hint">In the print dialog, choose "Save as PDF" and A4, and switch off "Headers and footers".</p>
+        <p id="edit-hint" class="print-hint" hidden>Click a line of the tailored CV to change it, or empty it to leave it out. Enter goes to the next line, Esc undoes the current one.</p>
         <div id="paper-viewport">
           <article id="cv-paper" class="cv-paper" lang="en" aria-label="CV preview"></article>
         </div>
@@ -345,10 +349,10 @@
   </dialog>
 
   <dialog id="modal-copy" class="modal" aria-labelledby="title-copy">
-    <div class="modal-head"><h2 class="panel-title" id="title-copy">Copy the prompt</h2></div>
+    <div class="modal-head"><h2 class="panel-title" id="title-copy">Copy this text</h2></div>
     <div class="modal-body">
       <div class="field">
-        <label for="copy-output">AI prompt</label>
+        <label for="copy-output">Text to copy</label>
         <textarea class="input textarea textarea-code" id="copy-output" rows="14" readonly spellcheck="false" aria-describedby="copy-help" autofocus></textarea>
         <p id="copy-help" class="field-help">The browser blocked clipboard access. Select all of this text and copy it yourself.</p>
       </div>
