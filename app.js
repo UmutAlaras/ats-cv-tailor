@@ -1250,13 +1250,22 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
   }
 
   /** Strict check of the seven keys. Returns a clean copy that holds only known fields. */
+  // Chat models add bold and code marks even when told not to. They would be printed as typed.
+  const stripMarkdown = (s) => s.replace(/\*\*(?=\S)(.+?)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1');
+
+  /** Removes "1. 2. 3." only from a complete numbered list, because "3. Liga" is not a list number. */
+  function stripListNumbers(bullets) {
+    const numbered = bullets.length > 1 && bullets.every((b, i) => b.startsWith(i + 1 + '. ') || b.startsWith(i + 1 + ') '));
+    return numbered ? bullets.map((b) => b.replace(/^\d+[.)] /, '')) : bullets;
+  }
+
   function validateResponse(obj) {
     if (!isObject(obj)) throw new ResponseError('The response must be a JSON object.');
     const absent = RESPONSE_KEYS.filter((k) => !hasOwn(obj, k));
     if (absent.length) throw new ResponseError('Missing ' + (absent.length > 1 ? 'keys' : 'key') + ' in the response: ' + absent.join(', ') + '.');
     const text = (v, path) => {
       if (typeof v !== 'string') throw new ResponseError(path + ' must be a string.');
-      return stripControl(v).normalize('NFC').replace(/\s+/g, ' ').trim();
+      return stripMarkdown(stripControl(v).normalize('NFC').replace(/\s+/g, ' ').trim());
     };
     const list = (v, path) => {
       if (!Array.isArray(v) || v.some((x) => typeof x !== 'string')) throw new ResponseError(path + ' must be an array of strings.');
@@ -1271,7 +1280,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
         if (!id) throw new ResponseError(at + '.id must not be empty.');
         const out = { id };
         if (withRole) out.role = text(e.role, at + '.role');
-        out.bullets = list(e.bullets, at + '.bullets').map(stripBulletMark).filter(Boolean);
+        out.bullets = stripListNumbers(list(e.bullets, at + '.bullets').map(stripBulletMark).filter(Boolean));
         return out;
       });
     };
