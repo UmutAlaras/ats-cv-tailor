@@ -172,6 +172,14 @@
     fr: ["Aujourd'hui", 'Présent', 'Actuel'],
     es: ['Actualidad', 'Presente', 'Actual']
   };
+  // For graduation dates such as "Jun 2027 (expected)".
+  const EXPECTED = {
+    en: ['expected', 'anticipated'],
+    tr: ['bekleniyor', 'beklenen', 'tahmini'],
+    de: ['voraussichtlich', 'erwartet'],
+    fr: ['prévu', 'prévue'],
+    es: ['previsto', 'prevista']
+  };
 
   /* ===================================================================== *
    * 3. Sample data (fictional person, fictional companies)
@@ -1891,16 +1899,18 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     return node;
   }
 
+  const EXPECTED_WORDS = new Set(Object.values(EXPECTED).flat().map(fold));
   const MONTH_LOOKUP = new Map();
   for (const table of [MONTHS_LONG, MONTHS]) {
     for (const names of Object.values(table)) names.forEach((m, i) => MONTH_LOOKUP.set(fold(m.replace('.', '')), i));
   }
 
-  /** Rewrites month names and "Present" in the output language. Everything else stays as typed. */
+  /** Rewrites month names, "Present" and "expected" in the output language. Everything else stays as typed. */
   function localizeDate(text, lang) {
     if (!hasOwn(HEADINGS, lang)) return text;
     if (Object.values(PRESENT).flat().some((w) => fold(w) === fold(text))) return PRESENT[lang][0];
     return text.replace(/\p{L}+\.?/gu, (w) => {
+      if (EXPECTED_WORDS.has(fold(w))) return EXPECTED[lang][0];
       const i = MONTH_LOOKUP.get(fold(w.replace('.', '')));
       return i === undefined ? w : MONTHS[lang][i];
     });
