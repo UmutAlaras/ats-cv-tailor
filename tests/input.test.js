@@ -70,6 +70,8 @@ test('the response schema suits strict mode', () => {
 test('dates follow the output language', () => {
   assert.equal(app.localizeDate('September 2024', 'tr'), 'Eyl 2024');
   assert.equal(app.localizeDate('Halen', 'en'), 'Present');
+  assert.equal(app.localizeDate('Sep 2024', 'pt'), 'set. 2024');
+  assert.equal(app.localizeDate('Atual', 'en'), 'Present');
   assert.equal(app.localizeDate('Jun 2027 (expected)', 'tr'), 'Haz 2027 (bekleniyor)');
   assert.equal(app.localizeDate('Haz 2027 (bekleniyor)', 'en'), 'Jun 2027 (expected)');
 });
