@@ -210,4 +210,9 @@ lang-tr.js   Turkish interface texts
 app.js       State, keyword scan, prompt, providers, integrity guard, preview
 tests/       Tests for the pure functions and the page structure
 README.md    This file
+LICENSE      MIT License
 ```
+
+## License
+
+[MIT](LICENSE)
