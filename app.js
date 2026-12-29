@@ -2332,7 +2332,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     setPressed('btn-show-tailored', tailored);
     setDisabled('btn-show-tailored', !state.result);
     setDisabled('btn-discard-tailored', !state.result);
-    setDisabled('btn-edit-tailored', !state.result);
+    setDisabled('btn-edit-tailored', !state.result || Boolean(state.run));
     if (!tailored) state.editing = false;
     renderEditControls();
     const paper = $('cv-paper');
@@ -2599,6 +2599,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     const focused = document.activeElement;
     setDisabled('btn-tailor', running);
     setHidden('btn-cancel', !running);
+    setDisabled('btn-edit-tailored', running || !state.result); // the answer will replace this text
     if (running && focused && focused === $('btn-tailor')) focusOn('btn-cancel');
     if (!running && focused && focused === $('btn-cancel')) focusOn('btn-tailor');
   }
@@ -2635,6 +2636,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
       return;
     }
     if (!(await mayReplaceEdits()) || state.run) return;
+    if (state.editing) setEditing(false);
     const inputs = snapshotInputs();
     const run = { controller: new AbortController(), inputs, timedOut: false, timer: 0 };
     run.timer = setTimeout(() => { run.timedOut = true; run.controller.abort(); }, REQUEST_TIMEOUT_MS);
