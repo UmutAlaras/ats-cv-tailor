@@ -63,7 +63,7 @@
         { key: 'link', label: 'Link', type: 'text', wide: true, placeholder: 'github.com/you/project' },
         { key: 'startDate', label: 'Start date', type: 'text', placeholder: 'Jan 2025' },
         { key: 'endDate', label: 'End date', type: 'text', placeholder: 'Apr 2025' },
-        { key: 'technologies', label: 'Technologies', type: 'commas', rows: 2, help: 'Separate with commas.' },
+        { key: 'technologies', label: 'Technologies', type: 'commas', rows: 2, help: 'Separate with commas or line breaks.' },
         { key: 'bullets', label: 'Bullets', type: 'lines', rows: 4, help: 'One bullet per line.' }
       ]
     },
@@ -82,7 +82,7 @@
       prefix: 'skill', noun: 'skill group', title: (e) => [e.category || e.items.join(', ')],
       fields: [
         { key: 'category', label: 'Category', type: 'text', wide: true, placeholder: 'Data and reporting' },
-        { key: 'items', label: 'Skills', type: 'commas', rows: 3, help: 'Separate with commas.' }
+        { key: 'items', label: 'Skills', type: 'commas', rows: 3, help: 'Separate with commas or line breaks.' }
       ]
     },
     languages: {
@@ -435,7 +435,7 @@
     for (const ch of text) {
       if (ch === '(' || ch === '[') depth++;
       else if (ch === ')' || ch === ']') depth = Math.max(0, depth - 1);
-      if (ch === '\n' || (ch === ',' && depth === 0)) { out.push(current); current = ''; } else current += ch;
+      if (ch === '\n' || (/[,;]/.test(ch) && depth === 0)) { out.push(current); current = ''; } else current += ch;
     }
     out.push(current);
     return out;
@@ -462,7 +462,8 @@
     if (typeof v === 'string') list = type === 'commas' ? splitCommas(v) : v.split('\n');
     if (typeof v === 'number') list = [v];
     if (!Array.isArray(list)) return [];
-    return list.map((x) => toText(x).replace(/\s+/g, ' ')).map((x) => (type === 'lines' ? stripBulletMark(x) : x)).filter(Boolean);
+    const items = list.map((x) => toText(x).replace(/\s+/g, ' ')).map((x) => (type === 'lines' ? stripBulletMark(x) : x)).filter(Boolean);
+    return type === 'commas' ? uniqueTerms(items) : items;
   }
 
   function nextId(prefix, used) {
