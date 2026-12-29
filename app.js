@@ -1906,7 +1906,13 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     });
   }
 
-  const shortUrl = (s) => s.replace(/^https?:\/\/(?:www\.)?/i, '').replace(/\/+$/, '');
+  /** Link text for the CV: no scheme and none of the tracking parameters that apps add on copying. */
+  function shortUrl(s) {
+    let url = s.replace(/^https?:\/\/(?:www\.)?/i, '');
+    if (/^(?:[\w-]+\.)?(?:linkedin|github)\.com\//i.test(url)) url = url.replace(/[?#].*$/, '');
+    else url = url.replace(/(?:utm_[a-z]+|fbclid|gclid)=[^&#]*&?/gi, '').replace(/[?&]+(?=#|$)/, '');
+    return url.replace(/\/+$/, '');
+  }
 
   const cleanLine = (s) => stripControl(String(s)).normalize('NFC').replace(/\s+/g, ' ').trim();
 
@@ -3158,7 +3164,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     normalizeProfile, isProfileEmpty, profileHash, detectLanguage, fold, tokenize, extractKeywords, analyzeKeywords,
     containsTerm: (text, term) => containsTerm(indexText(text), term),
     buildPrompt, extractJson, validateResponse, parseAiJson, extractNumbers, applyIntegrityGuard, describeHttpError,
-    cleanApiKey, localizeDate, toAsciiFilename, splitCommas,
+    cleanApiKey, localizeDate, shortUrl, toAsciiFilename, splitCommas,
     getSampleProfile: () => normalizeProfile(SAMPLE_PROFILE),
     getSampleJd: () => SAMPLE_JD,
     getResponseSchema: () => JSON.parse(JSON.stringify(RESPONSE_SCHEMA))
