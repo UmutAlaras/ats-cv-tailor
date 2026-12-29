@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="description" content="Tailor your CV to a job description in the browser. No account, no server, and a PDF with selectable text.">
+  <title>ATS Tailor</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230a0a0a'/%3E%3Cpath d='M3 3h10v2H9v8H7V5H3z' fill='%23e5e5e5'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#workspace">Skip to workspace</a>
+
+  <header id="app-header" class="app-header">
+    <div class="brand">
+      <h1 class="brand-name">ATS Tailor</h1>
+      <span id="save-status" class="readout" role="status"></span>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn" id="btn-load-sample">Load sample</button>
+      <button type="button" class="btn" id="btn-import-json">Import JSON</button>
+      <button type="button" class="btn" id="btn-export-json">Export JSON</button>
+      <button type="button" class="btn btn-danger" id="btn-reset-all">Reset all</button>
+      <button type="button" class="btn" id="btn-open-settings">Settings</button>
+      <label for="file-import" hidden>Profile JSON file</label>
+      <input type="file" id="file-import" accept=".json,application/json" hidden>
+    </div>
+  </header>
+
+  <noscript>
+    <p class="noscript">ATS Tailor runs entirely in your browser and needs JavaScript. Turn it on for this page, then reload.</p>
+  </noscript>
+
+  <!-- Shown only when the panes are stacked. -->
+  <nav class="jump-nav" aria-label="Sections">
+    <a href="#section-profile">Profile</a>
+    <a href="#section-jd">Job</a>
+    <a href="#section-ai">Tailor</a>
+    <a href="#section-analysis">Gaps</a>
+    <a href="#preview-toolbar">Preview</a>
+  </nav>
+
+  <main id="workspace" class="workspace" tabindex="-1">
+
+    <!-- Left pane: inputs scroll, AI controls stay pinned below them. -->
+    <div id="pane-left" class="pane pane-left">
+      <div class="pane-scroll">
+
+        <section id="section-profile" class="panel" aria-labelledby="title-profile">
+          <div class="panel-head">
+            <h2 class="panel-title" id="title-profile">Master profile</h2>
+            <div class="panel-tools">
+              <a class="pane-link" href="#section-jd">Job description</a>
+              <div class="toggle-group" role="group" aria-label="Profile view">
+                <button type="button" class="btn btn-small" id="btn-view-form" aria-pressed="true">Form</button>
+                <button type="button" class="btn btn-small" id="btn-view-json" aria-pressed="false">JSON</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="profile-form-view" class="group-list">
+            <details class="group" open>
+              <summary>Personal</summary>
+              <div class="group-body">
+                <div class="field-grid">
+                  <div class="field">
+                    <label for="pf-fullName">Full name</label>
+                    <input class="input" type="text" id="pf-fullName" autocomplete="name">
+                  </div>
+                  <div class="field">
+                    <label for="pf-headline">Headline</label>
+                    <input class="input" type="text" id="pf-headline" autocomplete="organization-title" placeholder="Operations Coordinator">
+                  </div>
+                  <div class="field">
+                    <label for="pf-email">Email</label>
+                    <input class="input" type="email" id="pf-email" autocomplete="email" spellcheck="false">
+                  </div>
+                  <div class="field">
+                    <label for="pf-phone">Phone</label>
+                    <input class="input" type="tel" id="pf-phone" autocomplete="tel">
+                  </div>
+                  <div class="field">
+                    <label for="pf-location">Location</label>
+                    <input class="input" type="text" id="pf-location" autocomplete="off" placeholder="City, Country">
+                  </div>
+                  <div class="field">
+                    <label for="pf-linkedin">LinkedIn</label>
+                    <input class="input" type="text" inputmode="url" id="pf-linkedin" autocomplete="off" spellcheck="false" placeholder="linkedin.com/in/...">
+                  </div>
+                  <div class="field">
+                    <label for="pf-github">GitHub</label>
+                    <input class="input" type="text" inputmode="url" id="pf-github" autocomplete="off" spellcheck="false" placeholder="github.com/...">
+                  </div>
+                  <div class="field">
+                    <label for="pf-website">Website</label>
+                    <input class="input" type="text" inputmode="url" id="pf-website" autocomplete="url" spellcheck="false">
+                  </div>
+                </div>
+              </div>
+            </details>
+
+            <details class="group">
+              <summary>Summary</summary>
+              <div class="group-body">
+                <div class="field">
+                  <label for="pf-summary">Professional summary</label>
+                  <textarea class="input textarea" id="pf-summary" rows="5"></textarea>
+                </div>
+              </div>
+            </details>
+
+            <details class="group">
+              <summary>Experience <span class="count" data-count-for="experience">0</span></summary>
+              <div class="group-body">
+                <div id="list-experience" class="card-list"></div>
+                <button type="button" class="btn" id="btn-add-experience">Add experience</button>
+              </div>
+            </details>
+
+            <details class="group">
+              <summary>Projects <span class="count" data-count-for="projects">0</span></summary>
+              <div class="group-body">
+                <div id="list-projects" class="card-list"></div>
+                <button type="button" class="btn" id="btn-add-projects">Add project</button>
+              </div>
+            </details>
+
+            <details class="group">
+              <summary>Education <span class="count" data-count-for="education">0</span></summary>
+              <div class="group-body">
+                <div id="list-education" class="card-list"></div>
+                <button type="button" class="btn" id="btn-add-education">Add education</button>
+              </div>
+            </details>
+
+            <details class="group">
+              <summary>Skills <span class="count" data-count-for="skills">0</span></summary>
+              <div class="group-body">
+                <div id="list-skills" class="card-list"></div>
+                <button type="button" class="btn" id="btn-add-skills">Add skill group</button>
+              </div>
+            </details>
+
+            <details class="group">
+              <summary>Languages <span class="count" data-count-for="languages">0</span></summary>
+              <div class="group-body">
+                <div id="list-languages" class="card-list"></div>
+                <button type="button" class="btn" id="btn-add-languages">Add language</button>
+              </div>
+            </details>
+
+            <details class="group">
+              <summary>Certifications <span class="count" data-count-for="certifications">0</span></summary>
+              <div class="group-body">
+                <div id="list-certifications" class="card-list"></div>
+                <button type="button" class="btn" id="btn-add-certifications">Add certification</button>
+              </div>
+            </details>
+          </div>
+
+          <div id="profile-json-view" class="panel-body" hidden>
+            <div class="field">
+              <label for="profile-json">Profile JSON</label>
+              <textarea class="input textarea textarea-code" id="profile-json" rows="22" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="profile-json-error"></textarea>
+              <p id="profile-json-error" class="status" role="alert" data-state="error" hidden></p>
+            </div>
+          </div>
+        </section>
+
+        <section id="section-jd" class="panel" aria-labelledby="title-jd">
+          <div class="panel-head">
+            <h2 class="panel-title" id="title-jd">Job description</h2>
+            <div class="panel-tools">
+              <span id="jd-stats" class="readout">0 WORDS</span>
+              <button type="button" class="btn btn-small" id="btn-clear-jd">Clear</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="field">
+              <label for="jd-input">Full text of the job posting</label>
+              <textarea class="input textarea" id="jd-input" rows="12" aria-describedby="jd-help" placeholder="Paste the posting here, including requirements and responsibilities."></textarea>
+              <p id="jd-help" class="field-help">The tailored CV is written in the language of this text.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section id="section-ai" class="panel panel-ai" aria-labelledby="title-ai">
+        <div class="panel-head">
+          <h2 class="panel-title" id="title-ai">Tailor</h2>
+          <span id="provider-status" class="readout">NO KEY SET</span>
+        </div>
+        <div class="panel-body">
+          <div class="mode-row">
+            <div class="mode" role="group" aria-labelledby="label-mode-a">
+              <span class="mode-label" id="label-mode-a">With your API key</span>
+              <button type="button" class="btn btn-primary" id="btn-tailor">Tailor with AI</button>
+            </div>
+            <div class="mode mode-manual" role="group" aria-labelledby="label-mode-b">
+              <span class="mode-label" id="label-mode-b">Without a key, using any AI chat</span>
+              <div class="mode-buttons">
+                <button type="button" class="btn" id="btn-copy-prompt">Copy AI Prompt</button>
+                <button type="button" class="btn" id="btn-open-paste">Paste AI JSON Response</button>
+              </div>
+            </div>
+          </div>
+          <div class="status-row">
+            <p id="ai-status" class="status" role="status" aria-live="polite" data-state="idle">Ready.</p>
+            <button type="button" class="btn btn-small" id="btn-cancel" hidden>Cancel</button>
+          </div>
+          <p class="field-help">The name, email, phone, location and link fields are left out of the AI request.</p>
+        </div>
+      </section>
+    </div>
+
+    <!-- Right pane: analysis, integrity audit and the A4 preview. -->
+    <div id="pane-right" class="pane pane-right">
+
+      <section id="section-analysis" class="panel" aria-labelledby="title-analysis">
+        <div class="panel-head">
+          <h2 class="panel-title" id="title-analysis">Keyword gap analysis</h2>
+          <span id="analysis-source" class="readout">LOCAL SCAN</span>
+        </div>
+        <div class="panel-body analysis">
+          <div class="score">
+            <p class="score-readout"><span id="score-value">--</span><span class="score-unit">/ 100 match</span></p>
+            <div id="score-meter" class="score-meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Match score">
+              <div id="score-meter-fill" class="score-meter-fill"></div>
+            </div>
+          </div>
+          <p id="keywords-empty" class="empty-note">Paste a job description to see which of its keywords your profile covers.</p>
+          <div class="keyword-column">
+            <h3 class="keyword-title" id="title-matched">Matched <span id="count-matched" class="count">0</span></h3>
+            <div class="keyword-scroll" role="region" aria-labelledby="title-matched" tabindex="0">
+              <ul id="keywords-matched" class="chip-list"></ul>
+            </div>
+          </div>
+          <div class="keyword-column">
+            <h3 class="keyword-title" id="title-missing">Missing <span id="count-missing" class="count">0</span></h3>
+            <div class="keyword-scroll" role="region" aria-labelledby="title-missing" tabindex="0">
+              <ul id="keywords-missing" class="chip-list"></ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="section-audit" class="panel" aria-labelledby="title-audit" hidden>
+        <div class="panel-head">
+          <h2 class="panel-title" id="title-audit">Integrity audit</h2>
+          <span id="audit-summary" class="readout"></span>
+        </div>
+        <div class="panel-body audit-scroll" role="region" aria-labelledby="title-audit" tabindex="0">
+          <ul id="audit-list" class="audit-list"></ul>
+        </div>
+      </section>
+
+      <section class="preview" aria-labelledby="title-preview">
+        <div id="preview-toolbar" class="preview-toolbar">
+          <h2 class="panel-title" id="title-preview">Preview</h2>
+          <div class="toggle-group" role="group" aria-label="CV version">
+            <button type="button" class="btn btn-small" id="btn-show-master" aria-pressed="true">Master</button>
+            <button type="button" class="btn btn-small" id="btn-show-tailored" aria-pressed="false" disabled>Tailored</button>
+          </div>
+          <span id="page-estimate" class="readout">EST. 1 PAGE</span>
+          <div class="toolbar-actions">
+            <button type="button" class="btn btn-small" id="btn-discard-tailored" disabled>Discard tailored</button>
+            <button type="button" class="btn btn-small btn-primary" id="btn-print" aria-describedby="print-hint">Print / Save PDF</button>
+          </div>
+        </div>
+        <p id="print-hint" class="print-hint">In the print dialog, choose "Save as PDF" and A4, and switch off "Headers and footers".</p>
+        <div id="paper-viewport">
+          <article id="cv-paper" class="cv-paper" lang="en" aria-label="CV preview"></article>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="modal-settings" class="modal" aria-labelledby="title-settings">
+    <div class="modal-head"><h2 class="panel-title" id="title-settings">AI settings</h2></div>
+    <div class="modal-body">
+      <div class="field">
+        <label for="settings-provider">Provider</label>
+        <select class="input" id="settings-provider">
+          <option value="gemini">Google Gemini</option>
+          <option value="openai">OpenAI</option>
+          <option value="anthropic">Anthropic</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="settings-api-key">API key</label>
+        <div class="input-row">
+          <input class="input" type="password" id="settings-api-key" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="settings-key-warning">
+          <button type="button" class="btn" id="btn-toggle-key" aria-controls="settings-api-key">Show</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="settings-model">Model</label>
+        <div class="input-row">
+          <input class="input" type="text" id="settings-model" list="model-suggestions" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button type="button" class="btn" id="btn-fetch-models">Load available models</button>
+        </div>
+        <datalist id="model-suggestions"></datalist>
+      </div>
+      <p id="settings-status" class="status" role="status"></p>
+      <div id="settings-key-warning" class="notice">
+        <p>Keys are stored unencrypted in this browser's localStorage and sent only to the selected provider.</p>
+        <p>On GitHub Pages, every site under the same username.github.io shares this storage. Use a restricted key with a spend limit.</p>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-danger modal-actions-start" id="btn-clear-keys">Delete all saved keys</button>
+      <button type="button" class="btn" id="btn-close-settings">Close</button>
+      <button type="button" class="btn btn-primary" id="btn-save-settings">Save settings</button>
+    </div>
+  </dialog>
+
+  <dialog id="modal-paste" class="modal" aria-labelledby="title-paste">
+    <div class="modal-head"><h2 class="panel-title" id="title-paste">Paste AI response</h2></div>
+    <div class="modal-body">
+      <div class="field">
+        <label for="paste-input">JSON response from the AI chat</label>
+        <textarea class="input textarea textarea-code" id="paste-input" rows="14" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="paste-help paste-error" autofocus></textarea>
+        <p id="paste-help" class="field-help">Copy the AI's whole reply. Text or code fences around the JSON are ignored.</p>
+      </div>
+      <p id="paste-error" class="status" role="alert" data-state="error" hidden></p>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn" id="btn-close-paste">Close</button>
+      <button type="button" class="btn btn-primary" id="btn-apply-paste">Apply response</button>
+    </div>
+  </dialog>
+
+  <dialog id="modal-confirm" class="modal modal-narrow" aria-labelledby="title-confirm" aria-describedby="confirm-message">
+    <div class="modal-head"><h2 class="panel-title" id="title-confirm">Confirm</h2></div>
+    <div class="modal-body"><p id="confirm-message"></p></div>
+    <div class="modal-actions">
+      <button type="button" class="btn" id="btn-confirm-cancel" autofocus>Cancel</button>
+      <button type="button" class="btn btn-danger" id="btn-confirm-ok">Continue</button>
+    </div>
+  </dialog>
+
+  <dialog id="modal-copy" class="modal" aria-labelledby="title-copy">
+    <div class="modal-head"><h2 class="panel-title" id="title-copy">Copy the prompt</h2></div>
+    <div class="modal-body">
+      <div class="field">
+        <label for="copy-output">AI prompt</label>
+        <textarea class="input textarea textarea-code" id="copy-output" rows="14" readonly spellcheck="false" aria-describedby="copy-help" autofocus></textarea>
+        <p id="copy-help" class="field-help">The browser blocked clipboard access. Select all of this text and copy it yourself.</p>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn" id="btn-close-copy">Close</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" data-state="ok" hidden></div>
+</body>
+</html>
