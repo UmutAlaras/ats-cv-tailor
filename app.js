@@ -2392,15 +2392,14 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
   }
 
   /** Shared path for API answers and pasted answers: parse, validate, guard, show. */
-  function acceptAiText(text, source, inputs) {
+  function acceptAiText(text, inputs) {
     const raw = extractJson(text);
     const response = validateResponse(raw);
-    state.tailored = { response, audit: [], source, ...inputs, ignoredKeys: unknownKeys(raw) };
+    state.tailored = { response, ...inputs, ignoredKeys: unknownKeys(raw) };
     state.view = 'tailored';
     refreshDerived();
-    const { audit } = state.result;
-    state.tailored.audit = audit;
     saveTailored();
+    const { audit } = state.result;
     const removed = audit.filter((a) => a.level === 'removed').length;
     const warnings = audit.filter((a) => a.level === 'warning').length;
     if (removed || warnings) setAiStatus('Tailored CV ready: ' + removed + ' removed, ' + warnings + (warnings === 1 ? ' warning' : ' warnings') + '. Read the integrity audit before you send it.', 'warn');
@@ -2458,7 +2457,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
         provider, model, key, prompt: buildPrompt(state.clean, state.jd), signal: run.controller.signal,
         onStatus: (message) => { if (state.run === run) setAiStatus(message, 'busy'); }
       });
-      if (state.run === run) acceptAiText(text, label + ' / ' + model, inputs);
+      if (state.run === run) acceptAiText(text, inputs);
     } catch (e) {
       if (state.run === run) setAiStatus(describeRunError(e, run, label), 'error');
     } finally {
@@ -2507,7 +2506,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
       return;
     }
     cancelRun();
-    acceptAiText(box.value, 'MANUAL PASTE', state.copiedInputs || snapshotInputs());
+    acceptAiText(box.value, state.copiedInputs || snapshotInputs());
     box.value = '';
     showPasteError('');
     closeDialog('modal-paste');
@@ -2889,8 +2888,6 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     try {
       return {
         response: validateResponse(record.response),
-        audit: [], // recomputed from the response on every refresh
-        source: toText(record.source) || 'UNKNOWN',
         profileHash: toText(record.profileHash),
         jdHash: toText(record.jdHash),
         jdTerms: toTextList(record.jdTerms),
