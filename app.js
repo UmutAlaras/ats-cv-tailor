@@ -2960,6 +2960,11 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     replaceProfile(emptyProfile(), false);
     state.persistProfile = true;
     const cleared = storage.clearAll();
+    // An empty profile marks this browser as used. Without it, the next visit would show the sample again.
+    if (cleared) {
+      storage.set(KEYS.profile, JSON.stringify(state.clean));
+      storage.set(KEYS.jd, '');
+    }
     state.settings = loadSettings();
     renderProviderStatus();
     setAiStatus('Ready.');
