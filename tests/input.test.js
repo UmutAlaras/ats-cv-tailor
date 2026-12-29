@@ -34,11 +34,13 @@ test('repairs incomplete profiles and rejects other data', () => {
 
 test('the prompt holds no contact details', () => {
   const p = app.normalizeProfile(app.getSampleProfile());
-  p.summary += ' Write to ' + p.personal.email.toUpperCase() + ' or ask for ' + p.personal.fullName + '.';
+  p.personal.linkedin = 'https://www.linkedin.com/in/alex-private/?utm_source=share';
+  p.summary += ' See linkedin.com/in/alex-private. Write to ' + p.personal.email.toUpperCase() + ' or ask for ' + p.personal.fullName + '.';
   const { combined } = app.buildPrompt(p, 'Any job');
   for (const key of ['fullName', 'email', 'phone', 'linkedin', 'github']) {
     assert.equal(combined.toLowerCase().includes(p.personal[key].toLowerCase()), false, key);
   }
+  assert.equal(combined.includes('alex-private'), false);
 });
 
 test('a job description cannot close its data block', () => {
@@ -68,4 +70,26 @@ test('the response schema suits strict mode', () => {
 test('dates follow the output language', () => {
   assert.equal(app.localizeDate('September 2024', 'tr'), 'Eyl 2024');
   assert.equal(app.localizeDate('Halen', 'en'), 'Present');
+  assert.equal(app.localizeDate('Jun 2027 (expected)', 'tr'), 'Haz 2027 (bekleniyor)');
+  assert.equal(app.localizeDate('Haz 2027 (bekleniyor)', 'en'), 'Jun 2027 (expected)');
+});
+
+test('cleans Markdown and list numbers out of an answer', () => {
+  const bullets = (list) => plain(app.validateResponse({ ...ANSWER, tailoredExperience: [{ id: 'x', role: '', bullets: list }] }).tailoredExperience[0].bullets);
+  assert.deepEqual(bullets(['1. **Built** a `SQL` report.', '2. Led 3 people.']), ['Built a SQL report.', 'Led 3 people.']);
+  assert.deepEqual(bullets(['3. Liga player.', '- C*D and 2 ** 3']), ['3. Liga player.', 'C*D and 2 ** 3']);
+});
+
+test('splits skill lists and drops duplicates', () => {
+  const p = app.normalizeProfile({ skills: [{ category: 'Tools', items: 'Excel; SQL\nPython (pandas, NumPy), , excel' }] });
+  assert.deepEqual(plain(p.skills[0].items), ['Excel', 'SQL', 'Python (pandas, NumPy)']);
+});
+
+test('links are printed without scheme and tracking', () => {
+  for (const [from, to] of [
+    ['https://www.linkedin.com/in/ayse/?utm_source=share&utm_medium=member', 'linkedin.com/in/ayse'],
+    ['https://example.com/a?id=2&utm_source=x#top', 'example.com/a?id=2#top'],
+    ['example.com/?utm_source=x&fbclid=1', 'example.com'],
+    ['https://example.com/?p=5', 'example.com/?p=5']
+  ]) assert.equal(app.shortUrl(from), to);
 });
