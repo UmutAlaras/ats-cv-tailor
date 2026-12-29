@@ -40,11 +40,11 @@ Open **Settings**, choose a provider, paste a key and save. Then paste a job des
 
 | Provider | Where to get a key | Default model |
 | --- | --- | --- |
-| Google Gemini | <https://aistudio.google.com/apikey> | `gemini-2.5-flash` |
+| Google Gemini | <https://aistudio.google.com/apikey> | `gemini-3.5-flash-lite` |
 | OpenAI | <https://platform.openai.com/api-keys> | `gpt-6.1-terra` |
 | Anthropic | <https://platform.claude.com/settings/keys> | `claude-opus-5-6` |
 
-- Google retired `gemini-2.5-flash` on 1 December 2026 and routes its requests to `gemini-3.5-flash-lite`. Choose a current model in Settings.
+- If a default model is retired later, choose a current one in Settings.
 - `claude-opus-5-6` needs 30-day data retention in your Anthropic organisation. If that is not an option, choose another model.
 - **Load available models** lists the models your key can use. You can also type any model name.
 

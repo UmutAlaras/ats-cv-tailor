@@ -1635,8 +1635,8 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
   const PROVIDERS = {
     gemini: {
       label: 'Gemini',
-      defaultModel: 'gemini-2.5-flash',
-      suggestions: ['gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-flash'],
+      defaultModel: 'gemini-3.5-flash-lite',
+      suggestions: ['gemini-3.5-flash-lite', 'gemini-3.5-flash'],
       headers: (key) => ({ 'x-goog-api-key': key }),
       request(model, prompt, withSchema) {
         const generationConfig = { responseMimeType: 'application/json' };
