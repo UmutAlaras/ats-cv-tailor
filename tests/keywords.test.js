@@ -66,6 +66,18 @@ test('Portuguese posting: own language, own spelling', () => {
   hasNot([...r.matched, ...r.missing], 'Equipe', 'Requisitos', 'Domínio', 'Vale-refeição');
 });
 
+test('Russian posting: finds inflected forms, not company forms or cities', () => {
+  const r = app.analyzeKeywords([
+    'Менеджер по логистике, Москва', 'Компания ООО «Северный Причал» ищет сотрудника в отдел логистики.', 'Обязанности:',
+    '- Подготовка коммерческих инвойсов и упаковочных листов', '- Подача таможенных деклараций, работа с аккредитивами',
+    '- Организация морских перевозок', 'Требования:', '- Уверенное владение Excel и 1С', '- Английский язык на уровне B2', 'Мы предлагаем:', '- ДМС и обучение SAP'
+  ].join('\n'), app.getSampleProfile());
+  assert.equal(r.lang, 'ru');
+  has(r.matched, 'Коммерческий инвойс', 'Упаковочный лист', 'Английский язык', 'Логистика', 'Excel');
+  has(r.missing, 'Аккредитив', 'Таможенная декларация', 'Морские перевозки', '1С');
+  hasNot([...r.matched, ...r.missing], 'ООО', 'Москва', 'B2', 'ДМС', 'SAP', 'Северный', 'Причал', 'Компания');
+});
+
 test('a city in the title is not a skill', () => {
   const { keywords } = app.extractKeywords('Assistant import-export (H/F) \u2013 Lyon\n\nVotre mission est de suivre les expéditions pour notre équipe.');
   hasNot(keywords.map((k) => k.term), 'Lyon');
@@ -78,7 +90,9 @@ test('detects the supported languages', () => {
     de: 'Wir suchen eine Kollegin oder einen Kollegen für unser Team in der Logistik.',
     fr: 'Nous recherchons une personne pour rejoindre notre équipe dans le service des achats.',
     es: 'Buscamos una persona para trabajar con nuestro equipo en el departamento de compras.',
-    pt: 'Procuramos uma pessoa para trabalhar com a nossa equipe no departamento de compras.'
+    pt: 'Procuramos uma pessoa para trabalhar com a nossa equipe no departamento de compras.',
+    ru: 'Мы ищем сотрудника, который будет работать с нашей командой в отделе закупок.'
   };
   for (const [lang, text] of Object.entries(samples)) assert.equal(app.detectLanguage(text), lang);
+  assert.notEqual(app.detectLanguage('Ми шукаємо працівника для роботи з нашою командою у відділі закупівель.'), 'ru');
 });

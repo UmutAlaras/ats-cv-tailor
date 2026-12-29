@@ -148,7 +148,8 @@
     de: { summary: 'Profil', experience: 'Berufserfahrung', projects: 'Projekte', education: 'Ausbildung', skills: 'Kenntnisse', languages: 'Sprachen', certifications: 'Zertifikate', technologies: 'Technologien' },
     fr: { summary: 'Profil', experience: 'Expérience professionnelle', projects: 'Projets', education: 'Formation', skills: 'Compétences', languages: 'Langues', certifications: 'Certifications', technologies: 'Technologies' },
     es: { summary: 'Perfil profesional', experience: 'Experiencia profesional', projects: 'Proyectos', education: 'Formación académica', skills: 'Habilidades', languages: 'Idiomas', certifications: 'Certificaciones', technologies: 'Tecnologías' },
-    pt: { summary: 'Resumo profissional', experience: 'Experiência profissional', projects: 'Projetos', education: 'Formação', skills: 'Competências', languages: 'Idiomas', certifications: 'Certificações', technologies: 'Tecnologias' }
+    pt: { summary: 'Resumo profissional', experience: 'Experiência profissional', projects: 'Projetos', education: 'Formação', skills: 'Competências', languages: 'Idiomas', certifications: 'Certificações', technologies: 'Tecnologias' },
+    ru: { summary: 'О себе', experience: 'Опыт работы', projects: 'Проекты', education: 'Образование', skills: 'Навыки', languages: 'Языки', certifications: 'Сертификаты', technologies: 'Технологии' }
   };
 
   // Month and "present" words, so a translated CV does not keep dates in the profile language.
@@ -158,7 +159,8 @@
     de: ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sept.', 'Okt.', 'Nov.', 'Dez.'],
     fr: ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'],
     es: ['ene.', 'feb.', 'mar.', 'abr.', 'may.', 'jun.', 'jul.', 'ago.', 'sept.', 'oct.', 'nov.', 'dic.'],
-    pt: ['jan.', 'fev.', 'mar.', 'abr.', 'maio', 'jun.', 'jul.', 'ago.', 'set.', 'out.', 'nov.', 'dez.']
+    pt: ['jan.', 'fev.', 'mar.', 'abr.', 'maio', 'jun.', 'jul.', 'ago.', 'set.', 'out.', 'nov.', 'dez.'],
+    ru: ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь']
   };
   const MONTHS_LONG = {
     en: ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'],
@@ -166,15 +168,18 @@
     de: ['januar', 'februar', 'märz', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'dezember'],
     fr: ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'],
     es: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
-    pt: ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+    pt: ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'],
+    ru: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']
   };
+  const MONTHS_SHORT = { ru: ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'] };
   const PRESENT = {
     en: ['Present', 'Current', 'Now'],
     tr: ['Devam ediyor', 'Halen', 'Günümüz'],
     de: ['Heute', 'Aktuell'],
     fr: ["Aujourd'hui", 'Présent', 'Actuel'],
     es: ['Actualidad', 'Presente', 'Actual'],
-    pt: ['Atual', 'Até o momento', 'Até hoje']
+    pt: ['Atual', 'Até o momento', 'Até hoje'],
+    ru: ['настоящее время', 'по настоящее время', 'н.в.', 'по н.в.']
   };
   // For graduation dates such as "Jun 2027 (expected)".
   const EXPECTED = {
@@ -183,7 +188,8 @@
     de: ['voraussichtlich', 'erwartet'],
     fr: ['prévu', 'prévue'],
     es: ['previsto', 'prevista'],
-    pt: ['previsão', 'previsto', 'prevista']
+    pt: ['previsão', 'previsto', 'prevista'],
+    ru: ['ожидается', 'планируется']
   };
 
   /* ===================================================================== *
@@ -330,7 +336,15 @@
   // Plural stripping would turn "customs" into "custom", which is a different word.
   const STEM_KEEP = new Set(['customs']);
 
+  // Case, number and gender endings after folding (й is already и, ё is already е).
+  const RU_ENDING = /(?:иями|ями|ами|иях|иям|ием|иеи|ого|его|ому|ему|ыми|ими|ых|их|ую|юю|ая|яя|ое|ее|ые|ие|ыи|ии|ои|еи|ою|ею|ом|ем|ам|ям|ах|ях|ов|ев|ию|ия|ью|ья|ье|[аяоеуюыиь])$/;
+
   function stem(folded) {
+    if (/^[а-я]{4,}$/.test(folded)) {
+      // "перевозок" loses its vowel in every other form: "перевозки".
+      const base = folded.replace(/^(.{3,})[ое]к$/, '$1к').replace(RU_ENDING, '');
+      return base.length >= 3 ? base : folded;
+    }
     if (folded.length <= 3 || STEM_KEEP.has(folded) || !/s$/.test(folded)) return folded;
     if (/ies$/.test(folded) && folded.length > 4) return folded.slice(0, -3) + 'y';
     if (/(?:ss|x|ch|sh)es$/.test(folded)) return folded.slice(0, -2);
@@ -365,7 +379,7 @@
       const raw = m[0].replace(/['’]\p{L}+$/u, '');
       const between = text.slice(last, m.index);
       let gap = 0;
-      if (!tokens.length || /[.,;:!?()[\]{}|•●▪·"“”<>=]|\n\s*\n|\n\s*[-*\u2013\u2014]|\s[-\u2013\u2014]\s/.test(between)) gap = 3;
+      if (!tokens.length || /[.,;:!?()[\]{}|•●▪·"“”„«»<>=]|\n\s*\n|\n\s*[-*\u2013\u2014]|\s[-\u2013\u2014]\s/.test(between)) gap = 3;
       else if (/\n/.test(between)) gap = 2;
       else if (/[/&+]/.test(between)) gap = 1;
       const f = fold(raw);
@@ -403,7 +417,8 @@
     de: words('der die das den dem des ein eine einer eines einem einen und oder aber mit ohne für von vom zu zum zur im in am an auf aus bei bis durch gegen nach über unter vor zwischen als wie wenn dass sich sie wir uns unser unsere ihr ihre ihren er es ich du ist sind war waren wird werden wurde haben hat hatte kann können muss müssen soll sollen nicht kein keine auch nur noch sowie bzw sehr mehr alle dieser diese dieses'),
     fr: words('le la les l un une des du de d au aux et ou mais avec sans pour par dans sur sous entre chez vers en à ce cet cette ces se sa son ses notre nos votre vos leur leurs il elle ils elles nous vous je tu qui que quoi dont où est sont était être avoir a ont sera serez avez êtes pas ne plus très aussi ainsi afin comme si tout tous toute toutes'),
     es: words('el la los las lo un una unos unas de del al y e o u pero con sin para por en entre sobre bajo hacia desde hasta como que quien cual cuando donde se su sus nuestro nuestra nuestros tu tus es son era ser estar está están ha han haber tiene tener será no más muy también todo todos toda todas este esta estos estas ese esa'),
-    pt: words('o os as um uma uns umas do da dos das em no na nos nas ao aos à às pelo pela pelos pelas com não nem ou mas para por entre sobre até desde como que quem qual quando onde seu sua seus suas nosso nossa nossos nossas você vocês é são ser estar está estão foi tem ter terá mais muito muita também todo toda todos todas este esta esse essa isso já')
+    pt: words('o os as um uma uns umas do da dos das em no na nos nas ao aos à às pelo pela pelos pelas com não nem ou mas para por entre sobre até desde como que quem qual quando onde seu sua seus suas nosso nossa nossos nossas você vocês é são ser estar está estão foi tem ter terá mais muito muita também todo toda todos todas este esta esse essa isso já'),
+    ru: words('и в во на с со к ко о об обо от до из за по под при для у над между через без или а но не ни же ли бы как что чтобы это этот эта эти тот та те который которая которые которых он она оно они мы вы я его ее их наш наша наши наших нашей вас вам нам нас ваш ваша ваши свой свои своих быть был была были будет есть также так еще уже более менее все всех всего весь вся где когда если после перед только очень том числе др пр')
   };
   const ALL_STOPWORDS = new Set(Object.values(STOPWORDS).flat());
 
@@ -414,9 +429,10 @@
     de: new Set(words('und der die das mit für von sie wir den dem ein eine zu im ist sind oder werden sowie bei ihre unser auf als')),
     fr: new Set(words('le les des et du une pour avec dans vous nous est sur au aux votre notre ou en par sont être')),
     es: new Set(words('el los las y del una para con en por que se nuestro su como al más o experiencia gestión')),
-    pt: new Set(words('os da em na nos nas uma do com não ou ao aos pela pelo sua seu nossa nosso você são para por que como mais e experiência gestão'))
+    pt: new Set(words('os da em na nos nas uma do com não ou ao aos pela pelo sua seu nossa nosso você são para por que como mais e experiência gestão')),
+    ru: new Set(words('и в на с по для от из к не или что как мы вы вас наш наши опыт работы'))
   };
-  const LANG_CHARS = { tr: TURKISH_LETTERS, de: /[äßÄ]/, fr: /[èêàùœëâîûÈÊÀ]/, es: /[ñÑóíáú]/, pt: /[ãõÃÕ]|ç[aão]/ };
+  const LANG_CHARS = { tr: TURKISH_LETTERS, de: /[äßÄ]/, fr: /[èêàùœëâîûÈÊÀ]/, es: /[ñÑóíáú]/, pt: /[ãõÃÕ]|ç[aão]/, ru: /[а-яё]/i };
 
   function detectLanguage(text, fallback = 'en') {
     const scores = Object.fromEntries(Object.keys(LANG_MARKERS).map((lang) => [lang, 0]));
@@ -426,6 +442,8 @@
         if (LANG_CHARS[lang] && LANG_CHARS[lang].test(t.raw)) scores[lang] += 0.6;
       }
     }
+    // These letters are frequent in Russian and missing in Ukrainian, Bulgarian and Serbian.
+    if (!/[ыэ]/i.test(text)) scores.ru = 0;
     const ranked = Object.entries(scores).sort((a, b) => b[1] - a[1]);
     // One place name such as "İstanbul" must not decide the language of a short text.
     return ranked[0][1] >= 1.8 && ranked[0][1] > ranked[1][1] ? ranked[0][0] : fallback;
@@ -446,7 +464,15 @@
 
   function toAsciiFilename(name, suffix) {
     const map = { 'ı': 'i', 'ß': 'ss', 'ø': 'o', 'Ø': 'O', 'æ': 'ae', 'Æ': 'AE', 'œ': 'oe', 'ł': 'l', 'Ł': 'L', 'đ': 'd', 'Đ': 'D' };
+    // Russian letters in the order of the alphabet, а to я.
+    const cyrillic = 'a b v g d e zh z i y k l m n o p r s t u f kh ts ch sh shch - y - e yu ya'.split(' ').map((x) => (x === '-' ? '' : x));
     const base = String(name || '')
+      .replace(/ё/g, 'е').replace(/Ё/g, 'Е')
+      .replace(/[а-я]/gi, (c) => {
+        const lower = c.toLowerCase();
+        const latin = cyrillic[lower.charCodeAt(0) - 0x430];
+        return c === lower ? latin : latin.charAt(0).toUpperCase() + latin.slice(1);
+      })
       .replace(/[ıßøØæÆœłŁđĐ]/g, (c) => map[c])
       .normalize('NFD').replace(/\p{M}+/gu, '')
       .replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
@@ -579,48 +605,48 @@
    * 6. Lexicon
    * Each line is one concept: display name, then synonyms and translations.
    * "=" needs the exact case or a tool context (Excel, not the verb "excel"); "!" exact case
-   * and list context (R, Go). A third value of true marks a block of software and tools.
+   * and list context (R, Go); "~" adjective, shown as the name before it. A third value of true marks a block of software and tools.
    * ===================================================================== */
 
   const LEXICON_SOURCE = [
     [3, `
-Incoterms|Incoterm|Incoterms 2020|teslim şekilleri
-Customs Clearance|customs procedures|customs formalities|gümrükleme|gümrük işlemleri|gümrük süreçleri|Zollabwicklung|dédouanement|despacho de aduanas|despacho aduanero|desembaraço aduaneiro|despacho aduaneiro|desalfandegamento
-Customs Declaration|gümrük beyannamesi|Zollanmeldung|déclaration en douane|declaração aduaneira|DU-E|declaração de importação
-Customs Brokerage|customs broker|gümrük müşavirliği|gümrük müşaviri|despachante aduaneiro
-Letter of Credit|letters of credit|L/C|akreditif|Akkreditiv|lettre de crédit|crédit documentaire|carta de crédito
-Bill of Lading|bills of lading|konşimento|Konnossement|connaissement|conocimiento de embarque|conhecimento de embarque
-HS Codes|HS code|GTIP|HS classification|tariff classification|Zolltarifnummer|NCM|classificação fiscal
-Certificate of Origin|certificates of origin|menşe şahadetnamesi|menşe belgesi|Ursprungszeugnis|certificat d'origine|certificado de origen|certificado de origem
-Commercial Invoice|ticari fatura|Handelsrechnung|facture commerciale|factura comercial|fatura comercial
-Packing List|çeki listesi|Packliste|liste de colisage|romaneio de carga|romaneio
-Export Documentation|export documents|export paperwork|shipping documents|ihracat evrakları|ihracat belgeleri|ihracat dokümanları|Exportdokumente|documentos de exportação|documentação de exportação
-Trade Compliance|export compliance|export control|import compliance|Exportkontrolle
+Incoterms|Incoterm|Incoterms 2020|teslim şekilleri|Инкотермс|условия поставки
+Customs Clearance|customs procedures|customs formalities|gümrükleme|gümrük işlemleri|gümrük süreçleri|Zollabwicklung|dédouanement|despacho de aduanas|despacho aduanero|desembaraço aduaneiro|despacho aduaneiro|desalfandegamento|таможенное оформление|растаможка
+Customs Declaration|gümrük beyannamesi|Zollanmeldung|déclaration en douane|declaração aduaneira|DU-E|declaração de importação|таможенная декларация|декларация на товары|таможенное декларирование
+Customs Brokerage|customs broker|gümrük müşavirliği|gümrük müşaviri|despachante aduaneiro|таможенный брокер|таможенный представитель
+Letter of Credit|letters of credit|L/C|akreditif|Akkreditiv|lettre de crédit|crédit documentaire|carta de crédito|аккредитив
+Bill of Lading|bills of lading|konşimento|Konnossement|connaissement|conocimiento de embarque|conhecimento de embarque|коносамент
+HS Codes|HS code|GTIP|HS classification|tariff classification|Zolltarifnummer|NCM|classificação fiscal|ТН ВЭД|код ТН ВЭД
+Certificate of Origin|certificates of origin|menşe şahadetnamesi|menşe belgesi|Ursprungszeugnis|certificat d'origine|certificado de origen|certificado de origem|сертификат происхождения
+Commercial Invoice|ticari fatura|Handelsrechnung|facture commerciale|factura comercial|fatura comercial|коммерческий инвойс|инвойс
+Packing List|çeki listesi|Packliste|liste de colisage|romaneio de carga|romaneio|упаковочный лист
+Export Documentation|export documents|export paperwork|shipping documents|ihracat evrakları|ihracat belgeleri|ihracat dokümanları|Exportdokumente|documentos de exportação|documentação de exportação|экспортная документация|экспортные документы|товаросопроводительные документы
+Trade Compliance|export compliance|export control|import compliance|Exportkontrolle|экспортный контроль|валютный контроль
 Free Trade Agreements|serbest ticaret anlaşmaları|Freihandelsabkommen
-Foreign Trade|international trade|dış ticaret|uluslararası ticaret|Außenhandel|internationaler Handel|commerce extérieur|commerce international|comercio exterior|comercio internacional|comércio exterior|comércio internacional
+Foreign Trade|international trade|dış ticaret|uluslararası ticaret|Außenhandel|internationaler Handel|commerce extérieur|commerce international|comercio exterior|comercio internacional|comércio exterior|comércio internacional|внешнеэкономическая деятельность|ВЭД|внешняя торговля|международная торговля
 Landed Cost
 Cash Against Documents|documents against payment|vesaik mukabili
 Open Account Payment|mal mukabili
 Inward Processing|dahilde işleme
-Freight Forwarding|freight forwarder|Spedition|transitaire|transitario|agente de carga|transitário
-Freight Quotations|freight rates|freight costs|navlun|navlun teklifi|cotação de frete
-Supply Chain|supply chain management|SCM|tedarik zinciri|tedarik zinciri yönetimi|Lieferkette|chaîne d'approvisionnement|chaîne logistique|cadena de suministro|cadeia de suprimentos|cadeia de abastecimento
-Inventory Management|inventory control|stock control|stock management|stok yönetimi|stok takibi|envanter yönetimi|Bestandsmanagement|gestion des stocks|gestión de inventarios|gestión de stock|gestão de estoque|controle de estoque|gestão de stocks
-Warehouse Management|warehouse operations|warehousing|depo yönetimi|depolama|Lagerverwaltung|gestion d'entrepôt|gestión de almacén|gestão de armazém|armazenagem
-Demand Planning|demand forecasting|talep planlama|talep tahmini|planejamento de demanda
-Procurement|purchasing|satın alma|satınalma|Einkauf|Beschaffung|achats|compras|suprimentos
-Vendor Management|supplier management|supplier relations|tedarikçi yönetimi|tedarikçi ilişkileri|Lieferantenmanagement|gestão de fornecedores
-Shipment Tracking|shipment monitoring|track shipments|tracking shipments|sevkiyat takibi|Sendungsverfolgung|suivi des expéditions|rastreamento de cargas|acompanhamento de embarques
-Order Management|order processing|order fulfillment|order fulfilment|sipariş yönetimi|sipariş takibi|Auftragsabwicklung|gestão de pedidos
-Ocean Freight|sea freight|sea shipments|deniz yolu|denizyolu|Seefracht|fret maritime|transporte marítimo|frete marítimo
-Air Freight|hava yolu|havayolu|Luftfracht|fret aérien|frete aéreo
-Road Freight|road shipments|road transport|kara yolu|karayolu|frete rodoviário|transporte rodoviário
+Freight Forwarding|freight forwarder|Spedition|transitaire|transitario|agente de carga|transitário|экспедитор|экспедирование
+Freight Quotations|freight rates|freight costs|navlun|navlun teklifi|cotação de frete|ставка фрахта|фрахт
+Supply Chain|supply chain management|SCM|tedarik zinciri|tedarik zinciri yönetimi|Lieferkette|chaîne d'approvisionnement|chaîne logistique|cadena de suministro|cadeia de suprimentos|cadeia de abastecimento|цепочка поставок|цепь поставок|цепи поставок
+Inventory Management|inventory control|stock control|stock management|stok yönetimi|stok takibi|envanter yönetimi|Bestandsmanagement|gestion des stocks|gestión de inventarios|gestión de stock|gestão de estoque|controle de estoque|gestão de stocks|управление запасами|складской учет
+Warehouse Management|warehouse operations|warehousing|depo yönetimi|depolama|Lagerverwaltung|gestion d'entrepôt|gestión de almacén|gestão de armazém|armazenagem|управление складом
+Demand Planning|demand forecasting|talep planlama|talep tahmini|planejamento de demanda|прогнозирование спроса|планирование спроса
+Procurement|purchasing|satın alma|satınalma|Einkauf|Beschaffung|achats|compras|suprimentos|закупки|снабжение
+Vendor Management|supplier management|supplier relations|tedarikçi yönetimi|tedarikçi ilişkileri|Lieferantenmanagement|gestão de fornecedores|работа с поставщиками|управление поставщиками
+Shipment Tracking|shipment monitoring|track shipments|tracking shipments|sevkiyat takibi|Sendungsverfolgung|suivi des expéditions|rastreamento de cargas|acompanhamento de embarques|отслеживание грузов|отслеживание поставок|контроль отгрузок
+Order Management|order processing|order fulfillment|order fulfilment|sipariş yönetimi|sipariş takibi|Auftragsabwicklung|gestão de pedidos|обработка заказов
+Ocean Freight|sea freight|sea shipments|deniz yolu|denizyolu|Seefracht|fret maritime|transporte marítimo|frete marítimo|морские перевозки|морской фрахт
+Air Freight|hava yolu|havayolu|Luftfracht|fret aérien|frete aéreo|авиаперевозки
+Road Freight|road shipments|road transport|kara yolu|karayolu|frete rodoviário|transporte rodoviário|автоперевозки|автомобильные перевозки
 On-Time Delivery|OTIF|zamanında teslimat
-Production Planning|üretim planlama|Produktionsplanung|planejamento da produção
+Production Planning|üretim planlama|Produktionsplanung|planejamento da produção|планирование производства
 Material Requirements Planning|MRP|malzeme ihtiyaç planlaması
-Route Optimization|route planning|rota optimizasyonu
+Route Optimization|route planning|rota optimizasyonu|маршрутизация
 Fleet Management|filo yönetimi
-Dangerous Goods|tehlikeli madde|Gefahrgut|cargas perigosas
+Dangerous Goods|tehlikeli madde|Gefahrgut|cargas perigosas|опасные грузы
 Third-Party Logistics|3PL
 FCL
 LCL
@@ -633,18 +659,19 @@ Last-Mile Delivery|last mile
 S&OP|sales and operations planning`],
     [3, `
 Siscomex
+1C|1С|1C:Enterprise|1С:Предприятие
 WMS|warehouse management system
 TMS|transportation management system
 EDI|electronic data interchange
 SAP S/4HANA|S/4HANA
 SAP|SAP ERP|SAP MM|SAP SD
 ERP|enterprise resource planning|kurumsal kaynak planlama
-Microsoft Excel|MS Excel|=Excel|advanced Excel|ileri Excel
-Pivot Tables|pivot tablo
-VLOOKUP
+Microsoft Excel|MS Excel|=Excel|advanced Excel|ileri Excel|эксель
+Pivot Tables|pivot tablo|сводные таблицы
+VLOOKUP|ВПР
 XLOOKUP
 VBA|Excel macros
-Microsoft Office|MS Office|Office 365|Microsoft 365|ofis programları|pacote Office
+Microsoft Office|MS Office|Office 365|Microsoft 365|ofis programları|pacote Office|офисные программы
 PowerPoint
 Microsoft Word|MS Word
 Outlook
@@ -726,11 +753,11 @@ BigQuery
 Apache Spark|=Spark
 scikit-learn|sklearn`, true],
     [3, `
-Machine Learning|makine öğrenmesi|makine öğrenimi|maschinelles Lernen|aprendizado de máquina
-Artificial Intelligence|=AI|yapay zeka|künstliche Intelligenz|inteligência artificial
-Data Analysis|data analytics|veri analizi|Datenanalyse|analyse de données|análisis de datos|análise de dados
-Data Visualization|data visualisation|veri görselleştirme
-Data Entry|veri girişi|Dateneingabe|entrada de dados
+Machine Learning|makine öğrenmesi|makine öğrenimi|maschinelles Lernen|aprendizado de máquina|машинное обучение
+Artificial Intelligence|=AI|yapay zeka|künstliche Intelligenz|inteligência artificial|искусственный интеллект
+Data Analysis|data analytics|veri analizi|Datenanalyse|analyse de données|análisis de datos|análise de dados|анализ данных
+Data Visualization|data visualisation|veri görselleştirme|визуализация данных
+Data Entry|veri girişi|Dateneingabe|entrada de dados|ввод данных
 Dashboards|gösterge paneli
 Business Intelligence|iş zekası
 ETL
@@ -742,89 +769,89 @@ Financial Modeling|financial modelling|finansal modelleme
 Accounts Payable
 Accounts Receivable`],
     [2.2, `
-Export|exporting|ihracat|Ausfuhr|exportation|exportación|exportaciones|exportação
-Import|importing|ithalat|Einfuhr|importation|importación|importaciones|importação
-Customs|gümrük|Zoll|douane|aduana|alfândega
-Logistics|lojistik|Logistik|logistique|logística
-Shipping|sevkiyat|nakliye|Versand|expédition|envíos
-Warehouse|depo|Lager|entrepôt|almacén|armazém
-Transportation|transport|taşımacılık|taşıma|transporte
-Payment Terms|ödeme şekilleri|Zahlungsbedingungen|condições de pagamento
-Insurance|sigorta|Versicherung|assurance|seguros
-Forecasting|tahminleme
-Continuous Improvement|process improvement|process optimization|process optimisation|Kaizen|süreç iyileştirme|sürekli iyileştirme|Prozessoptimierung|amélioration continue|mejora continua|melhoria contínua
+Export|exporting|ihracat|Ausfuhr|exportation|exportación|exportaciones|exportação|экспорт|~экспортный
+Import|importing|ithalat|Einfuhr|importation|importación|importaciones|importação|импорт|~импортный
+Customs|gümrük|Zoll|douane|aduana|alfândega|таможня|~таможенный
+Logistics|lojistik|Logistik|logistique|logística|логистика|~логистический
+Shipping|sevkiyat|nakliye|Versand|expédition|envíos|отгрузка|отгрузки
+Warehouse|depo|Lager|entrepôt|almacén|armazém|склад|~складской
+Transportation|transport|taşımacılık|taşıma|transporte|грузоперевозки|транспортировка
+Payment Terms|ödeme şekilleri|Zahlungsbedingungen|condições de pagamento|условия оплаты
+Insurance|sigorta|Versicherung|assurance|seguros|страхование
+Forecasting|tahminleme|прогнозирование
+Continuous Improvement|process improvement|process optimization|process optimisation|Kaizen|süreç iyileştirme|sürekli iyileştirme|Prozessoptimierung|amélioration continue|mejora continua|melhoria contínua|оптимизация процессов
 Lean Manufacturing|lean management|yalın üretim
 KPI|key performance indicators|performans göstergeleri
 Cost Analysis|maliyet analizi|Kostenanalyse|análise de custos
-Cost Reduction|maliyet düşürme|redução de custos
-Budgeting|budget management|budget planning|bütçeleme|bütçe yönetimi|Budgetierung|orçamento
-Financial Analysis|finansal analiz|Finanzanalyse|análise financeira
-Financial Reporting|finansal raporlama
-Accounting|muhasebe|Buchhaltung|comptabilité|contabilidad|contabilidade
-Invoicing|billing|faturalama|faturalandırma|Rechnungsstellung|facturation|facturación|faturamento|faturação
-Risk Management|risk yönetimi|Risikomanagement|gestão de riscos
-Contract Management|sözleşme yönetimi|Vertragsmanagement|gestão de contratos
-Quality Control|kalite kontrol|Qualitätskontrolle|contrôle qualité|control de calidad|controle de qualidade
+Cost Reduction|maliyet düşürme|redução de custos|снижение затрат
+Budgeting|budget management|budget planning|bütçeleme|bütçe yönetimi|Budgetierung|orçamento|бюджетирование
+Financial Analysis|finansal analiz|Finanzanalyse|análise financeira|финансовый анализ
+Financial Reporting|finansal raporlama|финансовая отчетность
+Accounting|muhasebe|Buchhaltung|comptabilité|contabilidad|contabilidade|бухгалтерский учет|бухгалтерия
+Invoicing|billing|faturalama|faturalandırma|Rechnungsstellung|facturation|facturación|faturamento|faturação|выставление счетов
+Risk Management|risk yönetimi|Risikomanagement|gestão de riscos|управление рисками
+Contract Management|sözleşme yönetimi|Vertragsmanagement|gestão de contratos|договорная работа|сопровождение договоров
+Quality Control|kalite kontrol|Qualitätskontrolle|contrôle qualité|control de calidad|controle de qualidade|контроль качества
 Quality Assurance|kalite güvence|Qualitätssicherung|garantia da qualidade
-Project Management|proje yönetimi|Projektmanagement|gestion de projet|gestión de proyectos|gestão de projetos|gerenciamento de projetos
+Project Management|proje yönetimi|Projektmanagement|gestion de projet|gestión de proyectos|gestão de projetos|gerenciamento de projetos|управление проектами
 Product Management|ürün yönetimi
 Operations Management|operasyon yönetimi
-Business Administration|işletme bölümü|Betriebswirtschaft|administração de empresas
-Business Development|iş geliştirme
+Business Administration|işletme bölümü|Betriebswirtschaft|administração de empresas|менеджмент
+Business Development|iş geliştirme|развитие бизнеса
 Business Analysis|iş analizi
-Market Research|pazar araştırması|Marktforschung|étude de marché|investigación de mercado|pesquisa de mercado
-Digital Marketing|dijital pazarlama|marketing digital
+Market Research|pazar araştırması|Marktforschung|étude de marché|investigación de mercado|pesquisa de mercado|исследование рынка|маркетинговые исследования
+Digital Marketing|dijital pazarlama|marketing digital|интернет-маркетинг
 Content Marketing|içerik pazarlaması
 Email Marketing
 SEO
-Social Media|sosyal medya|redes sociais
+Social Media|sosyal medya|redes sociais|социальные сети
 CRM|customer relationship management|müşteri ilişkileri yönetimi
-Customer Service|customer support|müşteri hizmetleri|Kundenservice|Kundenbetreuung|service client|atención al cliente|atendimento ao cliente
+Customer Service|customer support|müşteri hizmetleri|Kundenservice|Kundenbetreuung|service client|atención al cliente|atendimento ao cliente|обслуживание клиентов|работа с клиентами
 Account Management
-E-commerce|ecommerce|e-ticaret|commerce électronique|comercio electrónico|comércio eletrônico
+E-commerce|ecommerce|e-ticaret|commerce électronique|comercio electrónico|comércio eletrônico|электронная коммерция
 B2B
 B2C
 Standard Operating Procedures|SOP|SOPs
 Stakeholder Management
 Change Management|değişim yönetimi
-Auditing|audit|denetim
-Automation|process automation|otomasyon|Automatisierung|automatisation|automatización|automação
-Statistics|istatistik|Statistik|statistiques|estadística|estatística
+Auditing|audit|denetim|аудит
+Automation|process automation|otomasyon|Automatisierung|automatisation|automatización|automação|автоматизация
+Statistics|istatistik|Statistik|statistiques|estadística|estatística|статистика
 Data Quality|veri kalitesi
 Agile|çevik
 Scrum
 Kanban
 A/B Testing
 UX
-Technical Support|teknik destek|suporte técnico
-Driving Licence|driving license|driver's license|sürücü belgesi|ehliyet|Führerschein|permis de conduire|CNH
-English|İngilizce|Englisch|Englischkenntnisse|anglais|inglés|inglês
-Turkish|Türkçe|Türkisch|Türkischkenntnisse|turc|turco
-German|Almanca|Deutsch|Deutschkenntnisse|allemand|alemán|alemão
-French|Fransızca|Französisch|Französischkenntnisse|français|francés|francês
-Spanish|İspanyolca|Spanisch|espagnol|español|espanhol
-Italian|İtalyanca|Italienisch|italien|italiano
-Arabic|Arapça|Arabisch|arabe|árabe
-Russian|Rusça|Russisch|russe|ruso
-Chinese|Mandarin|Çince|Chinesisch|chinois|chino|chinês|mandarim`],
+Technical Support|teknik destek|suporte técnico|техническая поддержка
+Driving Licence|driving license|driver's license|sürücü belgesi|ehliyet|Führerschein|permis de conduire|CNH|водительские права|водительское удостоверение
+English|İngilizce|Englisch|Englischkenntnisse|anglais|inglés|inglês|английский язык|английский
+Turkish|Türkçe|Türkisch|Türkischkenntnisse|turc|turco|турецкий язык|турецкий
+German|Almanca|Deutsch|Deutschkenntnisse|allemand|alemán|alemão|немецкий язык|немецкий
+French|Fransızca|Französisch|Französischkenntnisse|français|francés|francês|французский язык|французский
+Spanish|İspanyolca|Spanisch|espagnol|español|espanhol|испанский язык|испанский
+Italian|İtalyanca|Italienisch|italien|italiano|итальянский язык|итальянский
+Arabic|Arapça|Arabisch|arabe|árabe|арабский язык|арабский
+Russian|Rusça|Russisch|russe|ruso|русский язык|русский
+Chinese|Mandarin|Çince|Chinesisch|chinois|chino|chinês|mandarim|китайский язык|китайский`],
     [1.4, `
-Operations|operasyon|opérations|operaciones|operações
-Sales|satış|Vertrieb|ventes|ventas|vendas
-Marketing|pazarlama
+Operations|operasyon|opérations|operaciones|operações|операционная деятельность
+Sales|satış|Vertrieb|ventes|ventas|vendas|продажи
+Marketing|pazarlama|маркетинг
 Distribution|dağıtım
 Compliance|mevzuat
-Reporting|raporlama|Berichterstattung|relatórios
-Negotiation|negotiating|negotiate|negotiated|müzakere|pazarlık|Verhandlung|négociation|negociación|negociação`],
+Reporting|raporlama|Berichterstattung|relatórios|отчетность
+Negotiation|negotiating|negotiate|negotiated|müzakere|pazarlık|Verhandlung|négociation|negociación|negociação|переговоры`],
     [0.9, `
-Communication Skills|communication|iletişim becerileri|iletişim|Kommunikationsfähigkeit|Kommunikationsstärke|compétences en communication|habilidades de comunicación|comunicação
-Teamwork|team player|takım çalışması|ekip çalışması|Teamfähigkeit|esprit d'équipe|trabajo en equipo|trabalho em equipe|trabalho em equipa
-Problem Solving|problem çözme|sorun çözme|résolution de problèmes|resolución de problemas|resolução de problemas
-Analytical Thinking|analytical skills|analitik düşünme|analytisches Denken
-Attention to Detail|detail-oriented|detaylara dikkat|atenção aos detalhes
-Time Management|zaman yönetimi|Zeitmanagement|gestion du temps|gestión del tiempo|gestão do tempo
-Leadership|liderlik|Führungskompetenz|liderança
-Presentation Skills|sunum becerileri
-Organizational Skills|organisational skills|organizasyon becerileri|Organisationstalent
+Communication Skills|communication|iletişim becerileri|iletişim|Kommunikationsfähigkeit|Kommunikationsstärke|compétences en communication|habilidades de comunicación|comunicação|коммуникабельность|коммуникативные навыки
+Teamwork|team player|takım çalışması|ekip çalışması|Teamfähigkeit|esprit d'équipe|trabajo en equipo|trabalho em equipe|trabalho em equipa|работа в команде|работать в команде
+Problem Solving|problem çözme|sorun çözme|résolution de problèmes|resolución de problemas|resolução de problemas|решение проблем
+Analytical Thinking|analytical skills|analitik düşünme|analytisches Denken|аналитическое мышление|аналитический склад ума
+Attention to Detail|detail-oriented|detaylara dikkat|atenção aos detalhes|внимательность к деталям|внимательность
+Time Management|zaman yönetimi|Zeitmanagement|gestion du temps|gestión del tiempo|gestão do tempo|тайм-менеджмент
+Leadership|liderlik|Führungskompetenz|liderança|лидерские качества
+Presentation Skills|sunum becerileri|навыки презентации
+Organizational Skills|organisational skills|organizasyon becerileri|Organisationstalent|организаторские способности
 Cross-Functional Collaboration|cross-functional teams|cross-functional`]
   ];
 
@@ -842,8 +869,8 @@ Cross-Functional Collaboration|cross-functional teams|cross-functional`]
       names.forEach((n, i) => {
         if (strictOnly && i === 0) return; // "R" and "Go" exist only in their strict form
         const mode = n[0] === '!' || n[0] === '=' ? n[0] : '';
-        const label = mode ? n.slice(1) : n;
-        const tokens = tokenize(label);
+        const label = mode ? n.slice(1) : n[0] === '~' ? names[i - 1] : n;
+        const tokens = tokenize(n.replace(/^[!=~]/, ''));
         const key = bucketKey(tokens[0].f);
         if (!LEXICON_INDEX.has(key)) LEXICON_INDEX.set(key, []);
         LEXICON_INDEX.get(key).push({ concept, label, tokens, mode });
@@ -856,7 +883,7 @@ Cross-Functional Collaboration|cross-functional teams|cross-functional`]
    * 7. Keyword analyser
    * ===================================================================== */
 
-  const CONJUNCTIONS = new Set(words('and or ve veya und oder et ou y o e'));
+  const CONJUNCTIONS = new Set(words('and or ve veya und oder et ou y o e и или'));
   const LANGUAGE_CONTEXT = new Set(words('programming language developer studio programlama dili programmierung'));
 
   function sequenceMatches(tokens, at, pattern, turkish) {
@@ -868,7 +895,7 @@ Cross-Functional Collaboration|cross-functional teams|cross-functional`]
     return true;
   }
 
-  const LIST_STARTERS = new Set([...CONJUNCTIONS, ...words('in with using mit avec con com em')]);
+  const LIST_STARTERS = new Set([...CONJUNCTIONS, ...words('in with using mit avec con com em в с на')]);
 
   function inListContext(tokens, at, starters = CONJUNCTIONS) {
     const next = tokens[at + 1];
@@ -955,6 +982,9 @@ Cross-Functional Collaboration|cross-functional teams|cross-functional`]
     aufgabe aufgaben abgeschlossen anforderung arbeit arbeiten bereich bereichen berufserfahrung bewerbung bieten deine erfahrung erfahrungen freuen gute guten kenntnisse kunden mitarbeiter profil sicher stelle studium suchen unternehmen verstärkung vorteil wünschenswert zusammenarbeit
     candidat capacité compétence connaissance demande diplôme emploi entreprise équipe expérience formation maîtrise mission niveau offre poste recherche recherchons rejoindre responsabilité travail
     atividade atividades atuação atuar benefícios colaborador conhecimento conhecimentos desejável diferencial domínio ensino equipe equipa experiência formação função funções início nível oferecemos oportunidade pessoa requisitos responsabilidade responsabilidades superior trabalho vaga
+    активный базовый быстрый вакансия ведение вести взаимодействие владение возможность высокий высшее готовность график деятельность документ должность желание задача знание знать кандидат команда компания контроль корректный коллега международный место мы навык наличие направление образование обязанность обязательный обеспечение обучение
+    область ожидать опыт организация ответственность отдел отличный официальный оформление плюс подготовка подача понимание поиск предлагать преимущество проверка проведение профессиональный процесс работа работать развитие разработка рабочий результат рост самостоятельный сотрудник сопровождение специалист стабильный требование уверенный умение уровень условие участие хороший
+    год месяц день неделя новый основной язык
     años buscamos candidato conocimiento conocimientos empresa equipo experiencia formación funciones nivel ofrecemos perfil puesto requisitos responsabilidades trabajo
   `).map(stem));
 
@@ -964,12 +994,14 @@ Cross-Functional Collaboration|cross-functional teams|cross-functional`]
     germany italy france spain uk usa us eu uae netherlands belgium austria switzerland poland china india russia united kingdom states
     vietnam indonesia thailand japan korea singapore canada mexico brazil egypt morocco greece portugal ireland sweden norway denmark finland romania bulgaria
     paulo rio janeiro brasil brazil lisboa porto santos curitiba angola moçambique clt vt vr
+    a1 a2 b1 b2 c1 c2
+    москва московский санкт петербург новосибирск екатеринбург казань краснодар владивосток россия российский рф снг еаэс турция турецкая стамбул китай европа беларусь казахстан ооо оао зао пао ао ип дмс тк
     antwerp genoa valencia lisbon dublin prague warsaw budapest athens piraeus adana gaziantep trabzon manisa denizli
     italya fransa ispanya ingiltere birleşik krallık hollanda belçika avusturya isviçre polonya çin hindistan rusya abd ab kdv vat
     january february march april may june july august september october november december monday tuesday wednesday thursday friday saturday sunday
     pazartesi salı çarşamba perşembe cuma cumartesi pazar ocak şubat mart nisan mayıs haziran temmuz ağustos eylül ekim kasım aralık avrupa almanya
     ltd inc llc gmbh şti san tic co corp plc ag sa as aş ceo cfo cto coo hr cv eeo gpa tl usd eur gbp try ba bs bsc ma msc mba phd kvkk gdpr am pm id ok faq urgent asap hiring wfh economics
-  `));
+  `).flatMap((w) => [w, stem(w)]));
 
   // A phrase ending in one of these is usually a skill: "transport planning", "ihracat mevzuatı".
   const HEAD_NOUNS = new Set(words(`
@@ -977,6 +1009,8 @@ Cross-Functional Collaboration|cross-functional teams|cross-functional`]
     yönetimi analizi planlama planlaması koordinasyonu operasyonları raporlama raporlaması mevzuatı geliştirme araştırması optimizasyonu programlama dokümantasyonu tasarımı pazarlaması
   `));
   const ROMANCE_HEADS = new Set(words('gestion analyse planification suivi coordination contrôle optimisation gestión análisis planificación coordinación seguimiento control optimización gestão análise planejamento planeamento acompanhamento coordenação controle controlo otimização elaboração emissão'));
+  // Russian names the activity first: "управление складом", "организация перевозок".
+  const RUSSIAN_HEADS = new Set(words('управление планирование анализ оптимизация координация организация контроль разработка проектирование тестирование').map(stem));
   const ROMANCE_LINKS = new Set(words('de des du del d la las los les l do da dos das'));
   const GERMAN_COMPOUND = /^.{4,}(?:management|planung|analyse|abwicklung|steuerung|koordination|kontrolle|entwicklung|verwaltung|optimierung|dokumentation|recht)$/;
 
@@ -991,10 +1025,10 @@ Cross-Functional Collaboration|cross-functional teams|cross-functional`]
 
   // First match wins. The number scales every keyword below that heading; 0 skips the section.
   const SECTION_RULES = [
-    [/^(?:nice to have|bonus|plus|preferred|desirable|good to have|tercih|wunsch|von vorteil|atouts?|un plus|deseable|se valora|diferencia|desejavel|desejaveis)/, 0.7],
-    [/^(?:requirement|qualification|what you|who you|your profile|must have|skills|we expect|aranan|nitelik|gereklilik|beklenti|anforderung|dein profil|ihr profil|das bringst|profil|votre profil|requisitos|perfil)/, 1.25],
-    [/^(?:benefits|what we offer|we offer|perks|our offer|why (?:join|us)|how to apply|sunduklarimiz|neler sunuyoruz|yan haklar|wir bieten|was wir bieten|nous offrons|avantages|ofrecemos|beneficios|oferecemos|o que oferecemos)/, 0],
-    [/^(?:about (?:us|the company)|who we are|hakkimizda|uber uns|a propos|sobre nosotros|sobre nos|sobre a empresa|quem somos)/, 0.5]
+    [/^(?:nice to have|bonus|plus|preferred|desirable|good to have|tercih|wunsch|von vorteil|atouts?|un plus|deseable|se valora|diferencia|desejavel|desejaveis|будет плюсом|будет преимуществом|желательно|приветствуется)/, 0.7],
+    [/^(?:requirement|qualification|what you|who you|your profile|must have|skills|we expect|aranan|nitelik|gereklilik|beklenti|anforderung|dein profil|ihr profil|das bringst|profil|votre profil|requisitos|perfil|требовани|мы ожидаем|ожидаем|ключевые навыки|необходимые навыки)/, 1.25],
+    [/^(?:benefits|what we offer|we offer|perks|our offer|why (?:join|us)|how to apply|sunduklarimiz|neler sunuyoruz|yan haklar|wir bieten|was wir bieten|nous offrons|avantages|ofrecemos|beneficios|oferecemos|o que oferecemos|условия|мы предлагаем|что мы предлагаем|мы гарантируем)/, 0],
+    [/^(?:about (?:us|the company)|who we are|hakkimizda|uber uns|a propos|sobre nosotros|sobre nos|sobre a empresa|quem somos|о компании|о нас|кто мы)/, 0.5]
   ];
   const LEGAL_LINE = /equal opportunit|regardless of|without regard to|race, |sexual orientation|kvkk|kisisel verilerin/;
 
@@ -1030,6 +1064,7 @@ Cross-Functional Collaboration|cross-functional teams|cross-functional`]
     const names = new Set();
     const cap = '\\p{Lu}[\\p{L}\\p{N}&]+(?: \\p{Lu}[\\p{L}\\p{N}&]+){0,3}';
     const patterns = [new RegExp('(?:\\b[Aa]t|\\b[Jj]oin|\\b[Aa]bout) (' + cap + ')', 'gu'),
+      new RegExp('(?:ООО|АО|ПАО|ЗАО|[Кк]омпани[яи]|[Гг]руппа компаний) [«"]?(' + cap + ')', 'gu'),
       new RegExp('(' + cap + ') (?:is an?|is the|olarak|A\\.Ş|AŞ|Ltd|Inc|GmbH|LLC)(?![\\p{L}])', 'gu')];
     for (const re of patterns) for (const m of text.matchAll(re)) for (const w of words(m[1])) names.add(w);
     return names;
@@ -1090,7 +1125,7 @@ Cross-Functional Collaboration|cross-functional teams|cross-functional`]
     }
 
     // 3. Unknown terms, only where their form suggests a skill or tool.
-    const isNoise = (t) => ALL_STOPWORDS.has(t.f) || inWordSet(t, FILLER, turkish) || NOT_SKILLS.has(t.f) || employer.has(t.f) || /^\d+$/.test(t.f) || t.f.length < 2;
+    const isNoise = (t) => ALL_STOPWORDS.has(t.f) || inWordSet(t, FILLER, turkish) || NOT_SKILLS.has(t.f) || NOT_SKILLS.has(t.s) || employer.has(t.f) || /^\d+$/.test(t.f) || t.f.length < 2;
     const free = tokens.map((t, i) => !consumed[i] && !isNoise(t));
     const label = (i, n) => capitalize(tokens.slice(i, i + n).map((t) => t.raw).join(' '), lang);
     const pairKey = (i) => tokens[i].s + ' ' + tokens[i + 1].s;
@@ -1118,6 +1153,11 @@ Cross-Functional Collaboration|cross-functional teams|cross-functional`]
           i = j;
           continue;
         }
+      }
+      if (lang === 'ru' && RUSSIAN_HEADS.has(t.s) && !consumed[i] && free[i + 1] && next.gap === 0) {
+        add('f' + pairKey(i), label(i, 2), 1.6, i, 2);
+        i += 1;
+        continue;
       }
       if (!free[i]) continue;
       const { caps } = lineAt(t.start);
@@ -1351,12 +1391,13 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
   const SCALES = {
     k: 1e3, m: 1e6, mn: 1e6, bn: 1e9, thousand: 1e3, million: 1e6, millions: 1e6, billion: 1e9,
     bin: 1e3, milyon: 1e6, milyar: 1e9, tausend: 1e3, mio: 1e6, millionen: 1e6, milliarden: 1e9, mille: 1e3, milliards: 1e9, mil: 1e3, millones: 1e6,
-    milhao: 1e6, milhoes: 1e6, bilhao: 1e9, bilhoes: 1e9, bilioes: 1e9
+    milhao: 1e6, milhoes: 1e6, bilhao: 1e9, bilhoes: 1e9, bilioes: 1e9,
+    тыс: 1e3, тысяча: 1e3, тысячи: 1e3, тысяч: 1e3, млн: 1e6, миллион: 1e6, миллиона: 1e6, миллионов: 1e6, млрд: 1e9, миллиард: 1e9, миллиарда: 1e9, миллиардов: 1e9
   };
   // "5 bin" is 5000 in Turkish but five containers in English; both readings are accepted.
   const AMBIGUOUS_SCALES = new Set(['m', 'bin', 'mil', 'mille']);
   const NUMBER_RE = /(?<![\p{L}\p{N}])(%\s?)?(\d+(?:[.,'’\u00a0\u202f ]\d+)*)(\s?%)?([\s\u00a0-]?\p{L}+(?:\s\p{L}+)?)?/gu;
-  const PERCENT_WORDS = /^[\s-]?(?:percent|per cent|pct|prozent|pour cent|por ciento|por cento)/i;
+  const PERCENT_WORDS = /^[\s-]?(?:percent|per cent|pct|prozent|pour cent|por ciento|por cento|процент)/i;
   const PERCENT_BEFORE = /yüzde\s*$/iu;
 
   function canonicalNumber(s) {
@@ -1378,11 +1419,11 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
   }
 
   // Units that turn a number into a different claim: "3 hours" must not support "3 years".
-  const YEAR_UNIT = /^(?:years?|yrs?|yil(?:lik|i|dir|da)?|sene(?:lik|dir)?|jahre?n?|ans?|annees?|anos?)$/;
-  const MONTH_UNIT = /^(?:months?|ay(?:lik|i|dir|da)?|monate?n?|mois|mes(?:es)?)$/;
-  const TIMES_UNIT = /^(?:x|times|fold|kat|kati|katina|fache?|fois|veces|vezes)$/;
-  const MONEY_BEFORE = /(?:[$€£₺¥]|(?<!\p{L})(?:usd|eur|gbp|chf|tl|brl))\s?$/iu;
-  const MONEY_AFTER = /^\s?(?:(?:k|m|mn|bn|bin|mil|mio|milyon|milyar|thousand|million|billion|tausend|millionen|millions|millones|milh(?:ão|ões)|bilh(?:ão|ões))\s?(?:de\s|d['’])?)?(?:[$€£₺¥]|r\$|(?:usd|eur|euros?|avro|dollars?|d[oó]lares|reais|brl|gbp|pounds?|chf|tl)(?!\p{L})|dolar|lira)/iu;
+  const YEAR_UNIT = /^(?:years?|yrs?|yil(?:lik|i|dir|da)?|sene(?:lik|dir)?|jahre?n?|ans?|annees?|anos?|год(?:а|у|ы|ом|ов)?|лет(?:нии|него|нему|ним|няя|неи)?)$/;
+  const MONTH_UNIT = /^(?:months?|ay(?:lik|i|dir|da)?|monate?n?|mois|mes(?:es)?|месяц(?:а|ы|ев)?)$/;
+  const TIMES_UNIT = /^(?:x|times|fold|kat|kati|katina|fache?|fois|veces|vezes|раза?)$/;
+  const MONEY_BEFORE = /(?:[$€£₺¥₽]|(?<!\p{L})(?:usd|eur|gbp|chf|tl|brl))\s?$/iu;
+  const MONEY_AFTER = /^\s?(?:(?:k|m|mn|bn|bin|mil|mio|milyon|milyar|thousand|million|billion|tausend|millionen|millions|millones|milh(?:ão|ões)|bilh(?:ão|ões)|тыс\.?|тысяч[аи]?|млн\.?|миллион(?:а|ов)?|млрд\.?|миллиард(?:а|ов)?)\s?(?:de\s|d['’])?)?(?:[$€£₺¥₽]|r\$|(?:usd|eur|euros?|avro|dollars?|d[oó]lares|reais|brl|gbp|pounds?|chf|tl|руб|евро)(?!\p{L})|dolar|lira|рубл|доллар)/iu;
 
   /**
    * Numeric claims in a text. `options` holds alternative readings; one reading is a
@@ -1432,7 +1473,10 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     iki: 2, uc: 3, dort: 4, bes: 5, alti: 6, yedi: 7, sekiz: 8, dokuz: 9, yirmi: 20, otuz: 30, kirk: 40, elli: 50, altmis: 60, yetmis: 70, seksen: 80, doksan: 90, onlarca: 10, yuzlerce: 100, binlerce: 1000,
     zwei: 2, drei: 3, vier: 4, funf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10,
     deux: 2, trois: 3, quatre: 4, cinq: 5, huit: 8, neuf: 9, dix: 10, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10,
-    dois: 2, duas: 2, quatro: 4, sete: 7, oito: 8, nove: 9, onze: 11, doze: 12, treze: 13, quinze: 15, vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, dezenas: 10, centenas: 100, dobrou: 2, triplicou: 3
+    dois: 2, duas: 2, quatro: 4, sete: 7, oito: 8, nove: 9, onze: 11, doze: 12, treze: 13, quinze: 15, vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, dezenas: 10, centenas: 100, dobrou: 2, triplicou: 3,
+    два: 2, две: 2, двух: 2, три: 3, трех: 3, четыре: 4, четырех: 4, пять: 5, пяти: 5, шесть: 6, шести: 6, семь: 7, семи: 7, восемь: 8, восьми: 8, девять: 9, девяти: 9, десять: 10, десяти: 10,
+    двумя: 2, тремя: 3, четырьмя: 4, пятью: 5, шестью: 6, семью: 7, восемью: 8, девятью: 9, десятью: 10, пятнадцатью: 15, двадцатью: 20, тридцатью: 30,
+    одиннадцать: 11, двенадцать: 12, пятнадцать: 15, пятнадцати: 15, двадцать: 20, двадцати: 20, тридцать: 30, тридцати: 30, сорок: 40, пятьдесят: 50, сто: 100, десятки: 10, сотни: 100, вдвое: 2, втрое: 3, удвоил: 2, удвоила: 2, утроил: 3, утроила: 3
   };
   const wordNumber = (f) => (hasOwn(NUMBER_WORDS, f) ? NUMBER_WORDS[f] : 0);
 
@@ -1928,7 +1972,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
 
   const EXPECTED_WORDS = new Set(Object.values(EXPECTED).flat().map(fold));
   const MONTH_LOOKUP = new Map();
-  for (const table of [MONTHS_LONG, MONTHS]) {
+  for (const table of [MONTHS_LONG, MONTHS_SHORT, MONTHS]) {
     for (const names of Object.values(table)) names.forEach((m, i) => MONTH_LOOKUP.set(fold(m.replace('.', '')), i));
   }
 

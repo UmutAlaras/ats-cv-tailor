@@ -72,6 +72,9 @@ test('dates follow the output language', () => {
   assert.equal(app.localizeDate('Halen', 'en'), 'Present');
   assert.equal(app.localizeDate('Sep 2024', 'pt'), 'set. 2024');
   assert.equal(app.localizeDate('Atual', 'en'), 'Present');
+  assert.equal(app.localizeDate('Mar 2022', 'ru'), 'март 2022');
+  assert.equal(app.localizeDate('5 мая 2022', 'en'), '5 May 2022');
+  assert.equal(app.localizeDate('настоящее время', 'tr'), 'Devam ediyor');
   assert.equal(app.localizeDate('Jun 2027 (expected)', 'tr'), 'Haz 2027 (bekleniyor)');
   assert.equal(app.localizeDate('Haz 2027 (bekleniyor)', 'en'), 'Jun 2027 (expected)');
 });
@@ -85,6 +88,12 @@ test('cleans Markdown and list numbers out of an answer', () => {
 test('splits skill lists and drops duplicates', () => {
   const p = app.normalizeProfile({ skills: [{ category: 'Tools', items: 'Excel; SQL\nPython (pandas, NumPy), , excel' }] });
   assert.deepEqual(plain(p.skills[0].items), ['Excel', 'SQL', 'Python (pandas, NumPy)']);
+});
+
+test('file names use plain letters', () => {
+  assert.equal(app.toAsciiFilename('Ayşe Işık', 'CV'), 'Ayse_Isik_CV');
+  assert.equal(app.toAsciiFilename('Юлия Щёкина', 'CV'), 'Yuliya_Shchekina_CV');
+  assert.equal(app.toAsciiFilename('王芳', 'CV'), 'CV');
 });
 
 test('links are printed without scheme and tracking', () => {
