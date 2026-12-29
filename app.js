@@ -2751,6 +2751,15 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     toast('Profile imported.');
   }
 
+  async function discardTailored() {
+    if (!state.tailored || !(await confirmDialog('Discard the tailored CV? This cannot be undone. Your Master Profile stays as it is.'))) return;
+    state.tailored = null;
+    saveTailored();
+    refreshDerived();
+    setAiStatus('Tailored version discarded.');
+    focusOn('btn-show-master');
+  }
+
   function exportProfile() {
     flushPending();
     const url = URL.createObjectURL(new Blob([JSON.stringify(state.clean, null, 2) + '\n'], { type: 'application/json' }));
@@ -2837,13 +2846,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
 
     on('btn-show-master', 'click', () => setView('master'));
     on('btn-show-tailored', 'click', () => setView('tailored'));
-    on('btn-discard-tailored', 'click', () => {
-      state.tailored = null;
-      saveTailored();
-      refreshDerived();
-      setAiStatus('Tailored version discarded.');
-      focusOn('btn-show-master');
-    });
+    on('btn-discard-tailored', 'click', discardTailored);
     on('btn-print', 'click', printCv);
 
     on('settings-provider', 'change', (e) => {
