@@ -23,7 +23,8 @@
     corrupt: 'atsTailor.profile.corrupt',
     jd: 'atsTailor.jd',
     settings: 'atsTailor.settings',
-    tailored: 'atsTailor.tailored'
+    tailored: 'atsTailor.tailored',
+    language: 'atsTailor.language'
   });
 
   const DEBOUNCE_MS = 250;
@@ -139,7 +140,7 @@
   };
 
   /* ===================================================================== *
-   * 2. Output localisation (CV content only; the interface is English)
+   * 2. Output localisation (CV content only; lang-tr.js translates the interface)
    * ===================================================================== */
 
   const HEADINGS = {
@@ -147,7 +148,9 @@
     tr: { summary: 'Profesyonel Özet', experience: 'İş Deneyimi', projects: 'Projeler', education: 'Eğitim', skills: 'Yetenekler', languages: 'Diller', certifications: 'Sertifikalar', technologies: 'Teknolojiler' },
     de: { summary: 'Profil', experience: 'Berufserfahrung', projects: 'Projekte', education: 'Ausbildung', skills: 'Kenntnisse', languages: 'Sprachen', certifications: 'Zertifikate', technologies: 'Technologien' },
     fr: { summary: 'Profil', experience: 'Expérience professionnelle', projects: 'Projets', education: 'Formation', skills: 'Compétences', languages: 'Langues', certifications: 'Certifications', technologies: 'Technologies' },
-    es: { summary: 'Perfil profesional', experience: 'Experiencia profesional', projects: 'Proyectos', education: 'Formación académica', skills: 'Habilidades', languages: 'Idiomas', certifications: 'Certificaciones', technologies: 'Tecnologías' }
+    es: { summary: 'Perfil profesional', experience: 'Experiencia profesional', projects: 'Proyectos', education: 'Formación académica', skills: 'Habilidades', languages: 'Idiomas', certifications: 'Certificaciones', technologies: 'Tecnologías' },
+    pt: { summary: 'Resumo profissional', experience: 'Experiência profissional', projects: 'Projetos', education: 'Formação', skills: 'Competências', languages: 'Idiomas', certifications: 'Certificações', technologies: 'Tecnologias' },
+    ru: { summary: 'О себе', experience: 'Опыт работы', projects: 'Проекты', education: 'Образование', skills: 'Навыки', languages: 'Языки', certifications: 'Сертификаты', technologies: 'Технологии' }
   };
 
   // Month and "present" words, so a translated CV does not keep dates in the profile language.
@@ -156,21 +159,28 @@
     tr: ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'],
     de: ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sept.', 'Okt.', 'Nov.', 'Dez.'],
     fr: ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'],
-    es: ['ene.', 'feb.', 'mar.', 'abr.', 'may.', 'jun.', 'jul.', 'ago.', 'sept.', 'oct.', 'nov.', 'dic.']
+    es: ['ene.', 'feb.', 'mar.', 'abr.', 'may.', 'jun.', 'jul.', 'ago.', 'sept.', 'oct.', 'nov.', 'dic.'],
+    pt: ['jan.', 'fev.', 'mar.', 'abr.', 'maio', 'jun.', 'jul.', 'ago.', 'set.', 'out.', 'nov.', 'dez.'],
+    ru: ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь']
   };
   const MONTHS_LONG = {
     en: ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'],
     tr: ['ocak', 'şubat', 'mart', 'nisan', 'mayıs', 'haziran', 'temmuz', 'ağustos', 'eylül', 'ekim', 'kasım', 'aralık'],
     de: ['januar', 'februar', 'märz', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'dezember'],
     fr: ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'],
-    es: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+    es: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
+    pt: ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'],
+    ru: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']
   };
+  const MONTHS_SHORT = { ru: ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'] };
   const PRESENT = {
     en: ['Present', 'Current', 'Now'],
     tr: ['Devam ediyor', 'Halen', 'Günümüz'],
     de: ['Heute', 'Aktuell'],
     fr: ["Aujourd'hui", 'Présent', 'Actuel'],
-    es: ['Actualidad', 'Presente', 'Actual']
+    es: ['Actualidad', 'Presente', 'Actual'],
+    pt: ['Atual', 'Até o momento', 'Até hoje'],
+    ru: ['настоящее время', 'по настоящее время', 'н.в.', 'по н.в.']
   };
   // For graduation dates such as "Jun 2027 (expected)".
   const EXPECTED = {
@@ -178,7 +188,9 @@
     tr: ['bekleniyor', 'beklenen', 'tahmini'],
     de: ['voraussichtlich', 'erwartet'],
     fr: ['prévu', 'prévue'],
-    es: ['previsto', 'prevista']
+    es: ['previsto', 'prevista'],
+    pt: ['previsão', 'previsto', 'prevista'],
+    ru: ['ожидается', 'планируется']
   };
 
   /* ===================================================================== *
@@ -301,6 +313,17 @@
   const hasOwn = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
   const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
+  // Interface texts. The English text in the code is the key, and a missing translation shows it.
+  const TRANSLATIONS = isObject(window.ATSTailorTranslations) ? window.ATSTailorTranslations : {};
+  let uiLang = 'en';
+
+  /** Text in the interface language. `{name}` is replaced with params.name. */
+  function msg(text, params = {}) {
+    const table = hasOwn(TRANSLATIONS, uiLang) ? TRANSLATIONS[uiLang] : {};
+    return (hasOwn(table, text) ? table[text] : text).replace(/\{(\w+)\}/g, (all, name) => (hasOwn(params, name) ? String(params[name]) : all));
+  }
+  const msgN = (n, one, many, params) => msg(n === 1 ? one : many, { n, ...params });
+
   // Control characters break JSON round trips and PDF text extraction. Invisible and
   // direction characters can also hide a word from the checks or show text reversed.
   // Joiners (U+200C, U+200D) stay outside Latin text, where some scripts need them.
@@ -325,12 +348,30 @@
   // Plural stripping would turn "customs" into "custom", which is a different word.
   const STEM_KEEP = new Set(['customs']);
 
+  // Case, number and gender endings after folding (й is already и, ё is already е).
+  const RU_ENDING = /(?:иями|ями|ами|иях|иям|ием|иеи|ого|его|ому|ему|ыми|ими|ых|их|ую|юю|ая|яя|ое|ее|ые|ие|ыи|ии|ои|еи|ою|ею|ом|ем|ам|ям|ах|ях|ов|ев|ию|ия|ью|ья|ье|[аяоеуюыиь])$/;
+
   function stem(folded) {
+    if (/^[а-я]{4,}$/.test(folded)) {
+      // "перевозок" loses its vowel in every other form: "перевозки".
+      const base = folded.replace(/^(.{3,})[ое]к$/, '$1к').replace(RU_ENDING, '');
+      return base.length >= 3 ? base : folded;
+    }
     if (folded.length <= 3 || STEM_KEEP.has(folded) || !/s$/.test(folded)) return folded;
     if (/ies$/.test(folded) && folded.length > 4) return folded.slice(0, -3) + 'y';
     if (/(?:ss|x|ch|sh)es$/.test(folded)) return folded.slice(0, -2);
     if (/(?:ss|us|is)$/.test(folded)) return folded;
     return folded.slice(0, -1);
+  }
+
+  /**
+   * Common base of long inflected words: "Packliste(n)", "comercial(es)", "internationaux".
+   * Seven letters must remain, which keeps apart most short words that only look related.
+   */
+  function rootOf(folded) {
+    if (folded.length < 8 || !/^[a-z]+$/.test(folded)) return folded;
+    const root = folded.replace(/oes$/, 'ao').replace(/(?:ais|aux)$/, 'al').replace(/e[nrsm]?$/, '');
+    return root.length >= 7 ? root : folded;
   }
 
   const TOKEN_RE = /\.NET(?![\p{L}\p{N}])|[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:\.(?:js|JS|net|NET|io|py)(?![\p{L}\p{N}])|&[\p{L}\p{N}]{1,3}(?![\p{L}\p{N}]))?(?:\+\+|#)?(?:['’]\p{L}{1,6}(?!\p{L}))?/gu;
@@ -350,13 +391,13 @@
       const raw = m[0].replace(/['’]\p{L}+$/u, '');
       const between = text.slice(last, m.index);
       let gap = 0;
-      if (!tokens.length || /[.,;:!?()[\]{}|•●▪·"“”<>=]|\n\s*\n|\n\s*[-*\u2013\u2014]|\s[-\u2013\u2014]\s/.test(between)) gap = 3;
+      if (!tokens.length || /[.,;:!?()[\]{}|•●▪·"“”„«»<>=]|\n\s*\n|\n\s*[-*\u2013\u2014]|\s[-\u2013\u2014]\s/.test(between)) gap = 3;
       else if (/\n/.test(between)) gap = 2;
       else if (/[/&+]/.test(between)) gap = 1;
       const f = fold(raw);
       // "APIs" and "KPIs" end in "is", which the general rule keeps.
       const s = /^\p{Lu}{2,}s$/u.test(raw) ? f.slice(0, -1) : stem(f);
-      tokens.push({ raw, f, s, gap, start: m.index, end: m.index + raw.length });
+      tokens.push({ raw, f, s, root: rootOf(f), gap, start: m.index, end: m.index + raw.length });
       last = m.index + m[0].length;
     }
     return tokens;
@@ -376,7 +417,7 @@
   }
 
   function sameWord(a, b, turkish) {
-    return a.s === b.s || (turkish && (isTurkishInflection(a.f, b.f) || isTurkishInflection(b.f, a.f)));
+    return a.s === b.s || a.root === b.root || (turkish && (isTurkishInflection(a.f, b.f) || isTurkishInflection(b.f, a.f)));
   }
 
   const words = (s) => fold(s).trim().split(/\s+/).filter(Boolean);
@@ -387,7 +428,9 @@
     tr: words('ve veya ile için bir bu şu o da de ki mi mı mu mü ne gibi kadar daha en çok az her hiç hem ya ama ancak fakat olarak olan olup olması olduğu olduğunu sonra önce göre karşı üzere üzerinde üzerine altında içinde dahil diğer tüm bütün kendi biz bizim siz sizin onlar onun ise eğer değil var yok ayrıca aynı başka bazı birlikte beraber arasında tarafından doğru yönelik ilgili ait konusunda konularında edilmesi edilen eden etmek yapmak yapan sağlamak sağlayan vb vs'),
     de: words('der die das den dem des ein eine einer eines einem einen und oder aber mit ohne für von vom zu zum zur im in am an auf aus bei bis durch gegen nach über unter vor zwischen als wie wenn dass sich sie wir uns unser unsere ihr ihre ihren er es ich du ist sind war waren wird werden wurde haben hat hatte kann können muss müssen soll sollen nicht kein keine auch nur noch sowie bzw sehr mehr alle dieser diese dieses'),
     fr: words('le la les l un une des du de d au aux et ou mais avec sans pour par dans sur sous entre chez vers en à ce cet cette ces se sa son ses notre nos votre vos leur leurs il elle ils elles nous vous je tu qui que quoi dont où est sont était être avoir a ont sera serez avez êtes pas ne plus très aussi ainsi afin comme si tout tous toute toutes'),
-    es: words('el la los las lo un una unos unas de del al y e o u pero con sin para por en entre sobre bajo hacia desde hasta como que quien cual cuando donde se su sus nuestro nuestra nuestros tu tus es son era ser estar está están ha han haber tiene tener será no más muy también todo todos toda todas este esta estos estas ese esa')
+    es: words('el la los las lo un una unos unas de del al y e o u pero con sin para por en entre sobre bajo hacia desde hasta como que quien cual cuando donde se su sus nuestro nuestra nuestros tu tus es son era ser estar está están ha han haber tiene tener será no más muy también todo todos toda todas este esta estos estas ese esa'),
+    pt: words('o os as um uma uns umas do da dos das em no na nos nas ao aos à às pelo pela pelos pelas com não nem ou mas para por entre sobre até desde como que quem qual quando onde seu sua seus suas nosso nossa nossos nossas você vocês é são ser estar está estão foi tem ter terá mais muito muita também todo toda todos todas este esta esse essa isso já'),
+    ru: words('и в во на с со к ко о об обо от до из за по под при для у над между через без или а но не ни же ли бы как что чтобы это этот эта эти тот та те который которая которые которых он она оно они мы вы я его ее их наш наша наши наших нашей вас вам нам нас ваш ваша ваши свой свои своих быть был была были будет есть также так еще уже более менее все всех всего весь вся где когда если после перед только очень том числе др пр')
   };
   const ALL_STOPWORDS = new Set(Object.values(STOPWORDS).flat());
 
@@ -397,18 +440,22 @@
     tr: new Set(words('ve ile için bir bu olarak olan veya en çok daha gibi konusunda sahip iyi derecede ilgili deneyim tercihen aranan adaylar takibi yönetimi hazırlanması yapılması')),
     de: new Set(words('und der die das mit für von sie wir den dem ein eine zu im ist sind oder werden sowie bei ihre unser auf als')),
     fr: new Set(words('le les des et du une pour avec dans vous nous est sur au aux votre notre ou en par sont être')),
-    es: new Set(words('el los las y del una para con en por que se nuestro su como al más o experiencia gestión'))
+    es: new Set(words('el los las y del una para con en por que se nuestro su como al más o experiencia gestión')),
+    pt: new Set(words('os da em na nos nas uma do com não ou ao aos pela pelo sua seu nossa nosso você são para por que como mais e experiência gestão')),
+    ru: new Set(words('и в на с по для от из к не или что как мы вы вас наш наши опыт работы'))
   };
-  const LANG_CHARS = { tr: TURKISH_LETTERS, de: /[äßÄ]/, fr: /[èêàùœëâîûÈÊÀ]/, es: /[ñÑóíáú]/ };
+  const LANG_CHARS = { tr: TURKISH_LETTERS, de: /[äßÄ]/, fr: /[èêàùœëâîûÈÊÀ]/, es: /[ñÑóíáú]/, pt: /[ãõÃÕ]|ç[aão]/, ru: /[а-яё]/i };
 
   function detectLanguage(text, fallback = 'en') {
-    const scores = { en: 0, tr: 0, de: 0, fr: 0, es: 0 };
+    const scores = Object.fromEntries(Object.keys(LANG_MARKERS).map((lang) => [lang, 0]));
     for (const t of tokenize(String(text || '').slice(0, 20000))) {
       for (const lang of Object.keys(scores)) {
         if (LANG_MARKERS[lang].has(t.f)) scores[lang] += 1;
         if (LANG_CHARS[lang] && LANG_CHARS[lang].test(t.raw)) scores[lang] += 0.6;
       }
     }
+    // These letters are frequent in Russian and missing in Ukrainian, Bulgarian and Serbian.
+    if (!/[ыэ]/i.test(text)) scores.ru = 0;
     const ranked = Object.entries(scores).sort((a, b) => b[1] - a[1]);
     // One place name such as "İstanbul" must not decide the language of a short text.
     return ranked[0][1] >= 1.8 && ranked[0][1] > ranked[1][1] ? ranked[0][0] : fallback;
@@ -429,7 +476,15 @@
 
   function toAsciiFilename(name, suffix) {
     const map = { 'ı': 'i', 'ß': 'ss', 'ø': 'o', 'Ø': 'O', 'æ': 'ae', 'Æ': 'AE', 'œ': 'oe', 'ł': 'l', 'Ł': 'L', 'đ': 'd', 'Đ': 'D' };
+    // Russian letters in the order of the alphabet, а to я.
+    const cyrillic = 'a b v g d e zh z i y k l m n o p r s t u f kh ts ch sh shch - y - e yu ya'.split(' ').map((x) => (x === '-' ? '' : x));
     const base = String(name || '')
+      .replace(/ё/g, 'е').replace(/Ё/g, 'Е')
+      .replace(/[а-я]/gi, (c) => {
+        const lower = c.toLowerCase();
+        const latin = cyrillic[lower.charCodeAt(0) - 0x430];
+        return c === lower ? latin : latin.charAt(0).toUpperCase() + latin.slice(1);
+      })
       .replace(/[ıßøØæÆœłŁđĐ]/g, (c) => map[c])
       .normalize('NFD').replace(/\p{M}+/gu, '')
       .replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
@@ -482,7 +537,7 @@
 
   /** Coerces any object into the Master Profile shape. Throws for anything that is not an object. */
   function normalizeProfile(input) {
-    if (!isObject(input)) throw new TypeError('The profile must be a JSON object.');
+    if (!isObject(input)) throw new TypeError(msg('The profile must be a JSON object.'));
     const personalIn = isObject(input.personal) ? input.personal : {};
     const personal = {};
     for (const k of PERSONAL_KEYS) personal[k] = toText(personalIn[k]).replace(/\s+/g, ' ');
@@ -562,48 +617,48 @@
    * 6. Lexicon
    * Each line is one concept: display name, then synonyms and translations.
    * "=" needs the exact case or a tool context (Excel, not the verb "excel"); "!" exact case
-   * and list context (R, Go). A third value of true marks a block of software and tools.
+   * and list context (R, Go); "~" adjective, shown as the name before it. A third value of true marks a block of software and tools.
    * ===================================================================== */
 
   const LEXICON_SOURCE = [
     [3, `
-Incoterms|Incoterm|Incoterms 2020|teslim şekilleri
-Customs Clearance|customs procedures|customs formalities|gümrükleme|gümrük işlemleri|gümrük süreçleri|Zollabwicklung|dédouanement|despacho de aduanas|despacho aduanero
-Customs Declaration|gümrük beyannamesi|Zollanmeldung|déclaration en douane
-Customs Brokerage|customs broker|gümrük müşavirliği|gümrük müşaviri
-Letter of Credit|letters of credit|L/C|akreditif|Akkreditiv|lettre de crédit|crédit documentaire|carta de crédito
-Bill of Lading|bills of lading|konşimento|Konnossement|connaissement|conocimiento de embarque
-HS Codes|HS code|GTIP|HS classification|tariff classification|Zolltarifnummer
-Certificate of Origin|certificates of origin|menşe şahadetnamesi|menşe belgesi|certificat d'origine|certificado de origen
-Commercial Invoice|ticari fatura|facture commerciale|factura comercial
-Packing List|çeki listesi|Packliste|liste de colisage
-Export Documentation|export documents|export paperwork|shipping documents|ihracat evrakları|ihracat belgeleri|ihracat dokümanları|Exportdokumente
-Trade Compliance|export compliance|export control|import compliance|Exportkontrolle
-Free Trade Agreements|serbest ticaret anlaşmaları
-Foreign Trade|international trade|dış ticaret|uluslararası ticaret|Außenhandel|internationaler Handel|commerce extérieur|commerce international|comercio exterior|comercio internacional
+Incoterms|Incoterm|Incoterms 2020|teslim şekilleri|Инкотермс|условия поставки
+Customs Clearance|customs procedures|customs formalities|gümrükleme|gümrük işlemleri|gümrük süreçleri|Zollabwicklung|dédouanement|despacho de aduanas|despacho aduanero|desembaraço aduaneiro|despacho aduaneiro|desalfandegamento|таможенное оформление|растаможка
+Customs Declaration|gümrük beyannamesi|Zollanmeldung|déclaration en douane|declaração aduaneira|DU-E|declaração de importação|таможенная декларация|декларация на товары|таможенное декларирование
+Customs Brokerage|customs broker|gümrük müşavirliği|gümrük müşaviri|despachante aduaneiro|таможенный брокер|таможенный представитель
+Letter of Credit|letters of credit|L/C|akreditif|Akkreditiv|lettre de crédit|crédit documentaire|carta de crédito|аккредитив
+Bill of Lading|bills of lading|konşimento|Konnossement|connaissement|conocimiento de embarque|conhecimento de embarque|коносамент
+HS Codes|HS code|GTIP|HS classification|tariff classification|Zolltarifnummer|NCM|classificação fiscal|ТН ВЭД|код ТН ВЭД
+Certificate of Origin|certificates of origin|menşe şahadetnamesi|menşe belgesi|Ursprungszeugnis|certificat d'origine|certificado de origen|certificado de origem|сертификат происхождения
+Commercial Invoice|ticari fatura|Handelsrechnung|facture commerciale|factura comercial|fatura comercial|коммерческий инвойс|инвойс
+Packing List|çeki listesi|Packliste|liste de colisage|romaneio de carga|romaneio|упаковочный лист
+Export Documentation|export documents|export paperwork|shipping documents|ihracat evrakları|ihracat belgeleri|ihracat dokümanları|Exportdokumente|documentos de exportação|documentação de exportação|экспортная документация|экспортные документы|товаросопроводительные документы
+Trade Compliance|export compliance|export control|import compliance|Exportkontrolle|экспортный контроль|валютный контроль
+Free Trade Agreements|serbest ticaret anlaşmaları|Freihandelsabkommen
+Foreign Trade|international trade|dış ticaret|uluslararası ticaret|Außenhandel|internationaler Handel|commerce extérieur|commerce international|comercio exterior|comercio internacional|comércio exterior|comércio internacional|внешнеэкономическая деятельность|ВЭД|внешняя торговля|международная торговля
 Landed Cost
 Cash Against Documents|documents against payment|vesaik mukabili
 Open Account Payment|mal mukabili
 Inward Processing|dahilde işleme
-Freight Forwarding|freight forwarder|Spedition|transitaire
-Freight Quotations|freight rates|freight costs|navlun|navlun teklifi
-Supply Chain|supply chain management|SCM|tedarik zinciri|tedarik zinciri yönetimi|Lieferkette|chaîne d'approvisionnement|chaîne logistique|cadena de suministro
-Inventory Management|inventory control|stock control|stock management|stok yönetimi|stok takibi|envanter yönetimi|Bestandsmanagement|gestion des stocks|gestión de inventarios|gestión de stock
-Warehouse Management|warehouse operations|warehousing|depo yönetimi|depolama|Lagerverwaltung|gestion d'entrepôt|gestión de almacén
-Demand Planning|demand forecasting|talep planlama|talep tahmini
-Procurement|purchasing|satın alma|satınalma|Einkauf|Beschaffung|achats|compras
-Vendor Management|supplier management|supplier relations|tedarikçi yönetimi|tedarikçi ilişkileri|Lieferantenmanagement
-Shipment Tracking|shipment monitoring|track shipments|tracking shipments|sevkiyat takibi|Sendungsverfolgung|suivi des expéditions
-Order Management|order processing|order fulfillment|order fulfilment|sipariş yönetimi|sipariş takibi|Auftragsabwicklung
-Ocean Freight|sea freight|sea shipments|deniz yolu|denizyolu|Seefracht|fret maritime|transporte marítimo
-Air Freight|hava yolu|havayolu|Luftfracht|fret aérien
-Road Freight|road shipments|road transport|kara yolu|karayolu
+Freight Forwarding|freight forwarder|Spedition|transitaire|transitario|agente de carga|transitário|экспедитор|экспедирование
+Freight Quotations|freight rates|freight costs|navlun|navlun teklifi|cotação de frete|ставка фрахта|фрахт
+Supply Chain|supply chain management|SCM|tedarik zinciri|tedarik zinciri yönetimi|Lieferkette|chaîne d'approvisionnement|chaîne logistique|cadena de suministro|cadeia de suprimentos|cadeia de abastecimento|цепочка поставок|цепь поставок|цепи поставок
+Inventory Management|inventory control|stock control|stock management|stok yönetimi|stok takibi|envanter yönetimi|Bestandsmanagement|gestion des stocks|gestión de inventarios|gestión de stock|gestão de estoque|controle de estoque|gestão de stocks|управление запасами|складской учет
+Warehouse Management|warehouse operations|warehousing|depo yönetimi|depolama|Lagerverwaltung|gestion d'entrepôt|gestión de almacén|gestão de armazém|armazenagem|управление складом
+Demand Planning|demand forecasting|talep planlama|talep tahmini|planejamento de demanda|прогнозирование спроса|планирование спроса
+Procurement|purchasing|satın alma|satınalma|Einkauf|Beschaffung|achats|compras|suprimentos|закупки|снабжение
+Vendor Management|supplier management|supplier relations|tedarikçi yönetimi|tedarikçi ilişkileri|Lieferantenmanagement|gestão de fornecedores|работа с поставщиками|управление поставщиками
+Shipment Tracking|shipment monitoring|track shipments|tracking shipments|sevkiyat takibi|Sendungsverfolgung|suivi des expéditions|rastreamento de cargas|acompanhamento de embarques|отслеживание грузов|отслеживание поставок|контроль отгрузок
+Order Management|order processing|order fulfillment|order fulfilment|sipariş yönetimi|sipariş takibi|Auftragsabwicklung|gestão de pedidos|обработка заказов
+Ocean Freight|sea freight|sea shipments|deniz yolu|denizyolu|Seefracht|fret maritime|transporte marítimo|frete marítimo|морские перевозки|морской фрахт
+Air Freight|hava yolu|havayolu|Luftfracht|fret aérien|frete aéreo|авиаперевозки
+Road Freight|road shipments|road transport|kara yolu|karayolu|frete rodoviário|transporte rodoviário|автоперевозки|автомобильные перевозки
 On-Time Delivery|OTIF|zamanında teslimat
-Production Planning|üretim planlama|Produktionsplanung
+Production Planning|üretim planlama|Produktionsplanung|planejamento da produção|планирование производства
 Material Requirements Planning|MRP|malzeme ihtiyaç planlaması
-Route Optimization|route planning|rota optimizasyonu
+Route Optimization|route planning|rota optimizasyonu|маршрутизация
 Fleet Management|filo yönetimi
-Dangerous Goods|tehlikeli madde|Gefahrgut
+Dangerous Goods|tehlikeli madde|Gefahrgut|cargas perigosas|опасные грузы
 Third-Party Logistics|3PL
 FCL
 LCL
@@ -615,18 +670,20 @@ Reverse Logistics
 Last-Mile Delivery|last mile
 S&OP|sales and operations planning`],
     [3, `
+Siscomex
+1C|1С|1C:Enterprise|1С:Предприятие
 WMS|warehouse management system
 TMS|transportation management system
 EDI|electronic data interchange
 SAP S/4HANA|S/4HANA
 SAP|SAP ERP|SAP MM|SAP SD
 ERP|enterprise resource planning|kurumsal kaynak planlama
-Microsoft Excel|MS Excel|=Excel|advanced Excel|ileri Excel
-Pivot Tables|pivot tablo
-VLOOKUP
+Microsoft Excel|MS Excel|=Excel|advanced Excel|ileri Excel|эксель
+Pivot Tables|pivot tablo|сводные таблицы
+VLOOKUP|ВПР
 XLOOKUP
 VBA|Excel macros
-Microsoft Office|MS Office|Office 365|Microsoft 365|ofis programları
+Microsoft Office|MS Office|Office 365|Microsoft 365|ofis programları|pacote Office|офисные программы
 PowerPoint
 Microsoft Word|MS Word
 Outlook
@@ -635,6 +692,7 @@ Power Query
 Power Automate
 Google Sheets
 Google Analytics|GA4
+Google Ads|AdWords
 Tableau
 Looker Studio|Looker
 SQL
@@ -708,105 +766,105 @@ BigQuery
 Apache Spark|=Spark
 scikit-learn|sklearn`, true],
     [3, `
-Machine Learning|makine öğrenmesi|makine öğrenimi|maschinelles Lernen
-Artificial Intelligence|=AI|yapay zeka|künstliche Intelligenz
-Data Analysis|data analytics|veri analizi|Datenanalyse|analyse de données|análisis de datos
-Data Visualization|data visualisation|veri görselleştirme
-Data Entry|veri girişi|Dateneingabe
+Machine Learning|makine öğrenmesi|makine öğrenimi|maschinelles Lernen|aprendizado de máquina|машинное обучение
+Artificial Intelligence|=AI|yapay zeka|künstliche Intelligenz|inteligência artificial|искусственный интеллект
+Data Analysis|data analytics|veri analizi|Datenanalyse|analyse de données|análisis de datos|análise de dados|анализ данных
+Data Visualization|data visualisation|veri görselleştirme|визуализация данных
+Data Entry|veri girişi|Dateneingabe|entrada de dados|ввод данных
 Dashboards|gösterge paneli
 Business Intelligence|iş zekası
 ETL
 Data Pipelines|data pipeline|veri hattı
-Unit Testing|unit tests|unit test|birim testi
+Unit Testing|unit tests|unit test|birim testi|testes unitários
 Six Sigma|altı sigma
 ISO 9001
 Financial Modeling|financial modelling|finansal modelleme
 Accounts Payable
 Accounts Receivable`],
     [2.2, `
-Export|exporting|ihracat|Ausfuhr|exportation|exportación|exportaciones
-Import|importing|ithalat|Einfuhr|importation|importación|importaciones
-Customs|gümrük|Zoll|douane|aduana
-Logistics|lojistik|Logistik|logistique|logística
-Shipping|sevkiyat|nakliye|Versand|expédition|envíos
-Warehouse|depo|Lager|entrepôt|almacén
-Transportation|transport|taşımacılık|taşıma|transporte
-Payment Terms|ödeme şekilleri|Zahlungsbedingungen
-Insurance|sigorta|Versicherung|assurance
-Forecasting|tahminleme
-Continuous Improvement|process improvement|process optimization|process optimisation|Kaizen|süreç iyileştirme|sürekli iyileştirme|Prozessoptimierung|amélioration continue|mejora continua
+Export|exporting|ihracat|Ausfuhr|exportation|exportación|exportaciones|exportação|экспорт|~экспортный
+Import|importing|ithalat|Einfuhr|importation|importación|importaciones|importação|импорт|~импортный
+Customs|gümrük|Zoll|douane|aduana|alfândega|таможня|~таможенный
+Logistics|lojistik|Logistik|logistique|logística|логистика|~логистический
+Shipping|sevkiyat|nakliye|Versand|expédition|envíos|отгрузка|отгрузки
+Warehouse|depo|Lager|entrepôt|almacén|armazém|склад|~складской
+Transportation|transport|taşımacılık|taşıma|transporte|грузоперевозки|транспортировка
+Payment Terms|ödeme şekilleri|Zahlungsbedingungen|condições de pagamento|условия оплаты
+Insurance|sigorta|Versicherung|assurance|seguros|страхование
+Forecasting|tahminleme|прогнозирование
+Continuous Improvement|process improvement|process optimization|process optimisation|Kaizen|süreç iyileştirme|sürekli iyileştirme|Prozessoptimierung|amélioration continue|mejora continua|melhoria contínua|оптимизация процессов
 Lean Manufacturing|lean management|yalın üretim
 KPI|key performance indicators|performans göstergeleri
-Cost Analysis|maliyet analizi|Kostenanalyse
-Cost Reduction|maliyet düşürme
-Budgeting|budget management|budget planning|bütçeleme|bütçe yönetimi|Budgetierung
-Financial Analysis|finansal analiz|Finanzanalyse
-Financial Reporting|finansal raporlama
-Accounting|muhasebe|Buchhaltung|comptabilité|contabilidad
-Invoicing|billing|faturalama|faturalandırma|Rechnungsstellung|facturation|facturación
-Risk Management|risk yönetimi|Risikomanagement
-Contract Management|sözleşme yönetimi|Vertragsmanagement
-Quality Control|kalite kontrol|Qualitätskontrolle|contrôle qualité|control de calidad
-Quality Assurance|kalite güvence|Qualitätssicherung
-Project Management|proje yönetimi|Projektmanagement|gestion de projet|gestión de proyectos
+Cost Analysis|maliyet analizi|Kostenanalyse|análise de custos
+Cost Reduction|maliyet düşürme|redução de custos|снижение затрат
+Budgeting|budget management|budget planning|bütçeleme|bütçe yönetimi|Budgetierung|orçamento|бюджетирование
+Financial Analysis|finansal analiz|Finanzanalyse|análise financeira|финансовый анализ
+Financial Reporting|finansal raporlama|финансовая отчетность
+Accounting|muhasebe|Buchhaltung|comptabilité|contabilidad|contabilidade|бухгалтерский учет|бухгалтерия
+Invoicing|billing|faturalama|faturalandırma|Rechnungsstellung|facturation|facturación|faturamento|faturação|выставление счетов
+Risk Management|risk yönetimi|Risikomanagement|gestão de riscos|управление рисками
+Contract Management|sözleşme yönetimi|Vertragsmanagement|gestão de contratos|договорная работа|сопровождение договоров
+Quality Control|kalite kontrol|Qualitätskontrolle|contrôle qualité|control de calidad|controle de qualidade|контроль качества
+Quality Assurance|kalite güvence|Qualitätssicherung|garantia da qualidade
+Project Management|proje yönetimi|Projektmanagement|gestion de projet|gestión de proyectos|gestão de projetos|gerenciamento de projetos|управление проектами
 Product Management|ürün yönetimi
 Operations Management|operasyon yönetimi
-Business Administration|işletme bölümü|Betriebswirtschaft
-Business Development|iş geliştirme
+Business Administration|işletme bölümü|Betriebswirtschaft|administração de empresas|менеджмент
+Business Development|iş geliştirme|развитие бизнеса
 Business Analysis|iş analizi
-Market Research|pazar araştırması|Marktforschung|étude de marché|investigación de mercado
-Digital Marketing|dijital pazarlama
+Market Research|pazar araştırması|Marktforschung|étude de marché|investigación de mercado|pesquisa de mercado|исследование рынка|маркетинговые исследования
+Digital Marketing|dijital pazarlama|marketing digital|интернет-маркетинг
 Content Marketing|içerik pazarlaması
 Email Marketing
-SEO
-Social Media|sosyal medya
+SEO|Suchmaschinenoptimierung
+Social Media|sosyal medya|redes sociais|социальные сети
 CRM|customer relationship management|müşteri ilişkileri yönetimi
-Customer Service|customer support|müşteri hizmetleri|Kundenservice|Kundenbetreuung|service client|atención al cliente
+Customer Service|customer support|müşteri hizmetleri|Kundenservice|Kundenbetreuung|service client|atención al cliente|atendimento ao cliente|обслуживание клиентов|работа с клиентами
 Account Management
-E-commerce|ecommerce|e-ticaret|commerce électronique|comercio electrónico
+E-commerce|ecommerce|e-ticaret|commerce électronique|comercio electrónico|comércio eletrônico|электронная коммерция
 B2B
 B2C
 Standard Operating Procedures|SOP|SOPs
 Stakeholder Management
 Change Management|değişim yönetimi
-Auditing|audit|denetim
-Automation|process automation|otomasyon|Automatisierung|automatisation|automatización
-Statistics|istatistik|Statistik|statistiques|estadística
+Auditing|audit|denetim|аудит
+Automation|process automation|otomasyon|Automatisierung|automatisation|automatización|automação|автоматизация
+Statistics|istatistik|Statistik|statistiques|estadística|estatística|статистика
 Data Quality|veri kalitesi
 Agile|çevik
 Scrum
 Kanban
 A/B Testing
 UX
-Technical Support|teknik destek
-Driving Licence|driving license|driver's license|sürücü belgesi|ehliyet|Führerschein|permis de conduire
-English|İngilizce|Englisch|anglais|inglés
-Turkish|Türkçe|Türkisch|turc|turco
-German|Almanca|Deutsch|allemand|alemán
-French|Fransızca|Französisch|français|francés
-Spanish|İspanyolca|Spanisch|espagnol|español
-Italian|İtalyanca|Italienisch|italien|italiano
-Arabic|Arapça|Arabisch|arabe|árabe
-Russian|Rusça|Russisch|russe|ruso
-Chinese|Mandarin|Çince|Chinesisch|chinois|chino`],
+Technical Support|teknik destek|suporte técnico|техническая поддержка
+Driving Licence|driving license|driver's license|sürücü belgesi|ehliyet|Führerschein|permis de conduire|CNH|водительские права|водительское удостоверение
+English|İngilizce|Englisch|Englischkenntnisse|anglais|inglés|inglês|английский язык|английский
+Turkish|Türkçe|Türkisch|Türkischkenntnisse|turc|turco|турецкий язык|турецкий
+German|Almanca|Deutsch|Deutschkenntnisse|allemand|alemán|alemão|немецкий язык|немецкий
+French|Fransızca|Französisch|Französischkenntnisse|français|francés|francês|французский язык|французский
+Spanish|İspanyolca|Spanisch|espagnol|español|espanhol|испанский язык|испанский
+Italian|İtalyanca|Italienisch|italien|italiano|итальянский язык|итальянский
+Arabic|Arapça|Arabisch|arabe|árabe|арабский язык|арабский
+Russian|Rusça|Russisch|russe|ruso|русский язык|русский
+Chinese|Mandarin|Çince|Chinesisch|chinois|chino|chinês|mandarim|китайский язык|китайский`],
     [1.4, `
-Operations|operasyon|opérations|operaciones
-Sales|satış|Vertrieb|ventes|ventas
-Marketing|pazarlama
+Operations|operasyon|opérations|operaciones|operações|операционная деятельность
+Sales|satış|Vertrieb|ventes|ventas|vendas|продажи
+Marketing|pazarlama|маркетинг
 Distribution|dağıtım
 Compliance|mevzuat
-Reporting|raporlama|Berichterstattung
-Negotiation|negotiating|negotiate|negotiated|müzakere|pazarlık|Verhandlung|négociation|negociación`],
+Reporting|raporlama|Berichterstattung|relatórios|отчетность
+Negotiation|negotiating|negotiate|negotiated|müzakere|pazarlık|Verhandlung|négociation|negociación|negociação|переговоры`],
     [0.9, `
-Communication Skills|communication|iletişim becerileri|iletişim|Kommunikationsfähigkeit|Kommunikationsstärke|compétences en communication|habilidades de comunicación
-Teamwork|team player|takım çalışması|ekip çalışması|Teamfähigkeit|esprit d'équipe|trabajo en equipo
-Problem Solving|problem çözme|sorun çözme|résolution de problèmes|resolución de problemas
-Analytical Thinking|analytical skills|analitik düşünme|analytisches Denken
-Attention to Detail|detail-oriented|detaylara dikkat
-Time Management|zaman yönetimi|Zeitmanagement|gestion du temps|gestión del tiempo
-Leadership|liderlik|Führungskompetenz
-Presentation Skills|sunum becerileri
-Organizational Skills|organisational skills|organizasyon becerileri|Organisationstalent
+Communication Skills|communication|iletişim becerileri|iletişim|Kommunikationsfähigkeit|Kommunikationsstärke|compétences en communication|habilidades de comunicación|comunicação|коммуникабельность|коммуникативные навыки
+Teamwork|team player|takım çalışması|ekip çalışması|Teamfähigkeit|esprit d'équipe|trabajo en equipo|trabalho em equipe|trabalho em equipa|работа в команде|работать в команде
+Problem Solving|problem çözme|sorun çözme|résolution de problèmes|resolución de problemas|resolução de problemas|решение проблем
+Analytical Thinking|analytical skills|analitik düşünme|analytisches Denken|аналитическое мышление|аналитический склад ума
+Attention to Detail|detail-oriented|detaylara dikkat|atenção aos detalhes|внимательность к деталям|внимательность
+Time Management|zaman yönetimi|Zeitmanagement|gestion du temps|gestión del tiempo|gestão do tempo|тайм-менеджмент
+Leadership|liderlik|Führungskompetenz|liderança|лидерские качества
+Presentation Skills|sunum becerileri|навыки презентации
+Organizational Skills|organisational skills|organizasyon becerileri|Organisationstalent|организаторские способности
 Cross-Functional Collaboration|cross-functional teams|cross-functional`]
   ];
 
@@ -824,8 +882,8 @@ Cross-Functional Collaboration|cross-functional teams|cross-functional`]
       names.forEach((n, i) => {
         if (strictOnly && i === 0) return; // "R" and "Go" exist only in their strict form
         const mode = n[0] === '!' || n[0] === '=' ? n[0] : '';
-        const label = mode ? n.slice(1) : n;
-        const tokens = tokenize(label);
+        const label = mode ? n.slice(1) : n[0] === '~' ? names[i - 1] : n;
+        const tokens = tokenize(n.replace(/^[!=~]/, ''));
         const key = bucketKey(tokens[0].f);
         if (!LEXICON_INDEX.has(key)) LEXICON_INDEX.set(key, []);
         LEXICON_INDEX.get(key).push({ concept, label, tokens, mode });
@@ -838,7 +896,7 @@ Cross-Functional Collaboration|cross-functional teams|cross-functional`]
    * 7. Keyword analyser
    * ===================================================================== */
 
-  const CONJUNCTIONS = new Set(words('and or ve veya und oder et ou y o'));
+  const CONJUNCTIONS = new Set(words('and or ve veya und oder et ou y o e и или'));
   const LANGUAGE_CONTEXT = new Set(words('programming language developer studio programlama dili programmierung'));
 
   function sequenceMatches(tokens, at, pattern, turkish) {
@@ -850,7 +908,7 @@ Cross-Functional Collaboration|cross-functional teams|cross-functional`]
     return true;
   }
 
-  const LIST_STARTERS = new Set([...CONJUNCTIONS, ...words('in with using mit avec con')]);
+  const LIST_STARTERS = new Set([...CONJUNCTIONS, ...words('in with using mit avec con com em в с на')]);
 
   function inListContext(tokens, at, starters = CONJUNCTIONS) {
     const next = tokens[at + 1];
@@ -936,6 +994,10 @@ Cross-Functional Collaboration|cross-functional teams|cross-functional`]
     sorumlu sorumluluk stajyer son süreç süreçleri süreçlerin sürecinin şirket şirketimiz takım takip takibi tam tamamlamış tanım tecrübe tecrübeli temel tercih tercihen uygun uzman uzmanı uyumlu üniversite üniversitelerin ürün üst yabancı yakın yapı yapılması yan yatkın yeni yeterlilik yetkin yıl yıllık yoğun yönetici yürütme yürütmek zorunlu
     aufgabe aufgaben abgeschlossen anforderung arbeit arbeiten bereich bereichen berufserfahrung bewerbung bieten deine erfahrung erfahrungen freuen gute guten kenntnisse kunden mitarbeiter profil sicher stelle studium suchen unternehmen verstärkung vorteil wünschenswert zusammenarbeit
     candidat capacité compétence connaissance demande diplôme emploi entreprise équipe expérience formation maîtrise mission niveau offre poste recherche recherchons rejoindre responsabilité travail
+    atividade atividades atuação atuar benefícios colaborador conhecimento conhecimentos desejável diferencial domínio ensino equipe equipa experiência formação função funções início nível oferecemos oportunidade pessoa requisitos responsabilidade responsabilidades superior trabalho vaga
+    активный базовый быстрый вакансия ведение вести взаимодействие владение возможность высокий высшее готовность график деятельность документ должность желание задача знание знать кандидат команда компания контроль корректный коллега международный место мы навык наличие направление образование обязанность обязательный обеспечение обучение
+    область ожидать опыт организация ответственность отдел отличный официальный оформление плюс подготовка подача понимание поиск предлагать преимущество проверка проведение профессиональный процесс работа работать развитие разработка рабочий результат рост самостоятельный сотрудник сопровождение специалист стабильный требование уверенный умение уровень условие участие хороший
+    год месяц день неделя новый основной язык
     años buscamos candidato conocimiento conocimientos empresa equipo experiencia formación funciones nivel ofrecemos perfil puesto requisitos responsabilidades trabajo
   `).map(stem));
 
@@ -944,20 +1006,25 @@ Cross-Functional Collaboration|cross-functional teams|cross-functional`]
     istanbul ankara izmir bursa kocaeli gebze antalya mersin turkey turkiye london berlin hamburg munich paris madrid barcelona rome milan amsterdam rotterdam brussels vienna zurich dubai york europe asia africa america
     germany italy france spain uk usa us eu uae netherlands belgium austria switzerland poland china india russia united kingdom states
     vietnam indonesia thailand japan korea singapore canada mexico brazil egypt morocco greece portugal ireland sweden norway denmark finland romania bulgaria
+    paulo rio janeiro brasil brazil lisboa porto santos curitiba angola moçambique clt vt vr
+    a1 a2 b1 b2 c1 c2 remote remoto híbrido middle senior sênior pleno júnior junior
+    москва московский санкт петербург новосибирск екатеринбург казань краснодар владивосток россия российский рф снг еаэс турция турецкая стамбул китай европа беларусь казахстан ооо оао зао пао ао ип дмс тк
     antwerp genoa valencia lisbon dublin prague warsaw budapest athens piraeus adana gaziantep trabzon manisa denizli
     italya fransa ispanya ingiltere birleşik krallık hollanda belçika avusturya isviçre polonya çin hindistan rusya abd ab kdv vat
     january february march april may june july august september october november december monday tuesday wednesday thursday friday saturday sunday
     pazartesi salı çarşamba perşembe cuma cumartesi pazar ocak şubat mart nisan mayıs haziran temmuz ağustos eylül ekim kasım aralık avrupa almanya
     ltd inc llc gmbh şti san tic co corp plc ag sa as aş ceo cfo cto coo hr cv eeo gpa tl usd eur gbp try ba bs bsc ma msc mba phd kvkk gdpr am pm id ok faq urgent asap hiring wfh economics
-  `));
+  `).flatMap((w) => [w, stem(w)]));
 
   // A phrase ending in one of these is usually a skill: "transport planning", "ihracat mevzuatı".
   const HEAD_NOUNS = new Set(words(`
     management analysis planning coordination software reporting documentation engineering design strategy optimization optimisation regulations legislation administration testing research modeling modelling finance scheduling procurement negotiation inspection sourcing pricing
     yönetimi analizi planlama planlaması koordinasyonu operasyonları raporlama raporlaması mevzuatı geliştirme araştırması optimizasyonu programlama dokümantasyonu tasarımı pazarlaması
   `));
-  const ROMANCE_HEADS = new Set(words('gestion analyse planification suivi coordination contrôle optimisation gestión análisis planificación coordinación seguimiento control optimización'));
-  const ROMANCE_LINKS = new Set(words('de des du del d la las los les l'));
+  const ROMANCE_HEADS = new Set(words('gestion analyse planification suivi coordination contrôle optimisation gestión análisis planificación coordinación seguimiento control optimización gestão análise planejamento planeamento acompanhamento coordenação controle controlo otimização elaboração emissão'));
+  // Russian names the activity first: "управление складом", "организация перевозок".
+  const RUSSIAN_HEADS = new Set(words('управление планирование анализ оптимизация координация организация контроль разработка проектирование тестирование').map(stem));
+  const ROMANCE_LINKS = new Set(words('de des du del d la las los les l do da dos das'));
   const GERMAN_COMPOUND = /^.{4,}(?:management|planung|analyse|abwicklung|steuerung|koordination|kontrolle|entwicklung|verwaltung|optimierung|dokumentation|recht)$/;
 
   function inWordSet(token, set, turkish) {
@@ -971,10 +1038,10 @@ Cross-Functional Collaboration|cross-functional teams|cross-functional`]
 
   // First match wins. The number scales every keyword below that heading; 0 skips the section.
   const SECTION_RULES = [
-    [/^(?:nice to have|bonus|plus|preferred|desirable|good to have|tercih|wunsch|von vorteil|atouts?|un plus|deseable|se valora)/, 0.7],
-    [/^(?:requirement|qualification|what you|who you|your profile|must have|skills|we expect|aranan|nitelik|gereklilik|beklenti|anforderung|dein profil|ihr profil|das bringst|profil|votre profil|requisitos|perfil)/, 1.25],
-    [/^(?:benefits|what we offer|we offer|perks|our offer|why (?:join|us)|how to apply|sunduklarimiz|neler sunuyoruz|yan haklar|wir bieten|was wir bieten|nous offrons|avantages|ofrecemos|beneficios)/, 0],
-    [/^(?:about (?:us|the company)|who we are|hakkimizda|uber uns|a propos|sobre nosotros)/, 0.5]
+    [/^(?:nice to have|bonus|plus|preferred|desirable|good to have|tercih|wunsch|von vorteil|atouts?|un plus|deseable|se valora|diferencia|desejavel|desejaveis|будет плюсом|будет преимуществом|желательно|приветствуется)/, 0.7],
+    [/^(?:requirement|qualification|what you|who you|your profile|must have|skills|we expect|aranan|nitelik|gereklilik|beklenti|anforderung|dein profil|ihr profil|das bringst|profil|votre profil|requisitos|perfil|требовани|мы ожидаем|ожидаем|ключевые навыки|необходимые навыки)/, 1.25],
+    [/^(?:benefits|what we offer|we offer|perks|our offer|why (?:join|us)|how to apply|sunduklarimiz|neler sunuyoruz|yan haklar|wir bieten|was wir bieten|nous offrons|avantages|ofrecemos|beneficios|oferecemos|o que oferecemos|условия|мы предлагаем|что мы предлагаем|мы гарантируем)/, 0],
+    [/^(?:about (?:us|the company)|who we are|hakkimizda|uber uns|a propos|sobre nosotros|sobre nos|sobre a empresa|quem somos|о компании|о нас|кто мы)/, 0.5]
   ];
   const LEGAL_LINE = /equal opportunit|regardless of|without regard to|race, |sexual orientation|kvkk|kisisel verilerin/;
 
@@ -1010,6 +1077,7 @@ Cross-Functional Collaboration|cross-functional teams|cross-functional`]
     const names = new Set();
     const cap = '\\p{Lu}[\\p{L}\\p{N}&]+(?: \\p{Lu}[\\p{L}\\p{N}&]+){0,3}';
     const patterns = [new RegExp('(?:\\b[Aa]t|\\b[Jj]oin|\\b[Aa]bout) (' + cap + ')', 'gu'),
+      new RegExp('(?:ООО|АО|ПАО|ЗАО|[Кк]омпани[яи]|[Гг]руппа компаний) [«"]?(' + cap + ')', 'gu'),
       new RegExp('(' + cap + ') (?:is an?|is the|olarak|A\\.Ş|AŞ|Ltd|Inc|GmbH|LLC)(?![\\p{L}])', 'gu')];
     for (const re of patterns) for (const m of text.matchAll(re)) for (const w of words(m[1])) names.add(w);
     return names;
@@ -1044,11 +1112,15 @@ Cross-Functional Collaboration|cross-functional teams|cross-functional`]
     // 1. Known phrases, longest first, so "customs clearance" does not also count as "customs".
     const employer = employerWords(text);
     for (let i = 0; i < tokens.length; i++) {
-      const alias = aliasesAt(tokens, i, turkish)[0];
+      const same = aliasesAt(tokens, i, turkish);
+      const alias = same[0];
       if (!alias) continue;
       // "Harbour Distribution" is a company, not a request for distribution experience.
       if (alias.concept.weight < 2 && alias.tokens.length === 1 && /^\p{Lu}/u.test(tokens[i].raw) && employer.has(tokens[i].f)) continue;
-      add('c' + alias.concept.id, alias.label === alias.concept.name ? alias.label : capitalize(alias.label, lang), alias.concept.weight, i, alias.tokens.length, alias.concept.id);
+      // Without accents, "inglés" and "inglês" are the same. The posting's own spelling is shown.
+      const { label: known } = same.find((a) => a.concept === alias.concept && a.tokens.length === alias.tokens.length &&
+        a.tokens.every((t, j) => t.raw.toLowerCase() === tokens[i + j].raw.toLowerCase())) || alias;
+      add('c' + alias.concept.id, known === alias.concept.name ? known : capitalize(known, lang), alias.concept.weight, i, alias.tokens.length, alias.concept.id);
       i += alias.tokens.length - 1;
     }
 
@@ -1066,7 +1138,7 @@ Cross-Functional Collaboration|cross-functional teams|cross-functional`]
     }
 
     // 3. Unknown terms, only where their form suggests a skill or tool.
-    const isNoise = (t) => ALL_STOPWORDS.has(t.f) || inWordSet(t, FILLER, turkish) || NOT_SKILLS.has(t.f) || employer.has(t.f) || /^\d+$/.test(t.f) || t.f.length < 2;
+    const isNoise = (t) => ALL_STOPWORDS.has(t.f) || inWordSet(t, FILLER, turkish) || NOT_SKILLS.has(t.f) || NOT_SKILLS.has(t.s) || employer.has(t.f) || /^\d+$/.test(t.f) || t.f.length < 2;
     const free = tokens.map((t, i) => !consumed[i] && !isNoise(t));
     const label = (i, n) => capitalize(tokens.slice(i, i + n).map((t) => t.raw).join(' '), lang);
     const pairKey = (i) => tokens[i].s + ' ' + tokens[i + 1].s;
@@ -1086,7 +1158,7 @@ Cross-Functional Collaboration|cross-functional teams|cross-functional`]
           continue;
         }
       }
-      if ((lang === 'fr' || lang === 'es') && ROMANCE_HEADS.has(t.f) && !consumed[i]) {
+      if (['fr', 'es', 'pt'].includes(lang) && ROMANCE_HEADS.has(t.f) && !consumed[i]) {
         let j = i + 1;
         while (j < tokens.length && j <= i + 2 && tokens[j].gap === 0 && ROMANCE_LINKS.has(tokens[j].f)) j++;
         if (j > i + 1 && free[j] && tokens[j].gap === 0) {
@@ -1095,6 +1167,11 @@ Cross-Functional Collaboration|cross-functional teams|cross-functional`]
           continue;
         }
       }
+      if (lang === 'ru' && RUSSIAN_HEADS.has(t.s) && !consumed[i] && free[i + 1] && next.gap === 0) {
+        add('f' + pairKey(i), label(i, 2), 1.6, i, 2);
+        i += 1;
+        continue;
+      }
       if (!free[i]) continue;
       const { caps } = lineAt(t.start);
       const letters = t.raw.replace(/[^\p{L}]/gu, '');
@@ -1102,7 +1179,7 @@ Cross-Functional Collaboration|cross-functional teams|cross-functional`]
       const technical = /\p{Ll}\p{Lu}|[+#]$|\.(?:js|net|io|py)$/u.test(t.raw) || (/\d/.test(t.raw) && /^\p{Lu}/u.test(t.raw));
       // A single capitalised word counts only inside a list. Elsewhere it is a name or a sentence start.
       const listed = lang !== 'de' && !caps && i > 0 && /^\p{Lu}\p{Ll}{2,}/u.test(t.raw) && inListContext(tokens, i) &&
-        !/\n|[.:•*-]\s*$/.test(text.slice(tokens[i - 1].end, t.start));
+        !/\n|[.:•*\u2013\u2014-]\s*$/.test(text.slice(tokens[i - 1].end, t.start));
       if (acronym || technical) add('f' + t.s, t.raw, 2.2, i, 1);
       else if (lang === 'de' && GERMAN_COMPOUND.test(t.f)) add('f' + t.s, t.raw, 1.6, i, 1);
       else if (listed) add('f' + t.s, t.raw, 1.5, i, 1);
@@ -1227,9 +1304,9 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
   /** Finds the JSON object in a chat answer that may include prose or code fences. */
   function extractJson(input) {
     const text = String(input || '').replace(/^\uFEFF/, '').trim();
-    if (!text) throw new ResponseError('The response is empty.');
+    if (!text) throw new ResponseError(msg('The response is empty.'));
     let start = text.indexOf('{');
-    if (start < 0) throw new ResponseError('No JSON object found. The response must contain { ... }.');
+    if (start < 0) throw new ResponseError(msg('No JSON object found. The response must contain { ... }.'));
     let parseError = null, otherObject = null, truncated = false;
     for (let tries = 0; start >= 0 && tries < 40; tries++) {
       const block = balancedObject(text, start);
@@ -1249,8 +1326,8 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
       start = text.indexOf('{', nextFrom);
     }
     // Check these first: inner entries of a broken object can parse on their own.
-    if (truncated) throw new ResponseError('The JSON is incomplete: a closing brace or quote is missing. The answer was probably cut off.');
-    if (parseError) throw new ResponseError('The JSON is not valid: ' + parseError.message + '.');
+    if (truncated) throw new ResponseError(msg('The JSON is incomplete: a closing brace or quote is missing. The answer was probably cut off.'));
+    if (parseError) throw new ResponseError(msg('The JSON is not valid: {problem}.', { problem: parseError.message }));
     return otherObject;
   }
 
@@ -1259,7 +1336,6 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     return list.filter((t) => !seen.has(fold(t)) && seen.add(fold(t)));
   }
 
-  /** Strict check of the seven keys. Returns a clean copy that holds only known fields. */
   // Chat models add bold and code marks even when told not to. They would be printed as typed.
   const stripMarkdown = (s) => s.replace(/\*\*(?=\S)(.+?)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1');
 
@@ -1269,25 +1345,26 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     return numbered ? bullets.map((b) => b.replace(/^\d+[.)] /, '')) : bullets;
   }
 
+  /** Strict check of the seven keys. Returns a clean copy that holds only known fields. */
   function validateResponse(obj) {
-    if (!isObject(obj)) throw new ResponseError('The response must be a JSON object.');
+    if (!isObject(obj)) throw new ResponseError(msg('The response must be a JSON object.'));
     const absent = RESPONSE_KEYS.filter((k) => !hasOwn(obj, k));
-    if (absent.length) throw new ResponseError('Missing ' + (absent.length > 1 ? 'keys' : 'key') + ' in the response: ' + absent.join(', ') + '.');
+    if (absent.length) throw new ResponseError(msgN(absent.length, 'Missing key in the response: {keys}.', 'Missing keys in the response: {keys}.', { keys: absent.join(', ') }));
     const text = (v, path) => {
-      if (typeof v !== 'string') throw new ResponseError(path + ' must be a string.');
+      if (typeof v !== 'string') throw new ResponseError(msg('{path} must be a string.', { path }));
       return stripMarkdown(stripControl(v).normalize('NFC').replace(/\s+/g, ' ').trim());
     };
     const list = (v, path) => {
-      if (!Array.isArray(v) || v.some((x) => typeof x !== 'string')) throw new ResponseError(path + ' must be an array of strings.');
+      if (!Array.isArray(v) || v.some((x) => typeof x !== 'string')) throw new ResponseError(msg('{path} must be an array of strings.', { path }));
       return v.map((x) => text(x, path)).filter(Boolean);
     };
     const entries = (v, path, withRole) => {
-      if (!Array.isArray(v)) throw new ResponseError(path + ' must be an array.');
+      if (!Array.isArray(v)) throw new ResponseError(msg('{path} must be an array.', { path }));
       return v.map((e, i) => {
         const at = path + '[' + i + ']';
-        if (!isObject(e)) throw new ResponseError(at + ' must be an object.');
+        if (!isObject(e)) throw new ResponseError(msg('{path} must be an object.', { path: at }));
         const id = text(e.id, at + '.id');
-        if (!id) throw new ResponseError(at + '.id must not be empty.');
+        if (!id) throw new ResponseError(msg('{path} must not be empty.', { path: at + '.id' }));
         const out = { id };
         if (withRole) out.role = text(e.role, at + '.role');
         out.bullets = stripListNumbers(list(e.bullets, at + '.bullets').map(stripBulletMark).filter(Boolean));
@@ -1295,7 +1372,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
       });
     };
     if (!Number.isInteger(obj.matchScore) || obj.matchScore < 0 || obj.matchScore > 100) {
-      throw new ResponseError('matchScore must be an integer from 0 to 100.');
+      throw new ResponseError(msg('matchScore must be an integer from 0 to 100.'));
     }
     return {
       matchScore: obj.matchScore,
@@ -1326,12 +1403,14 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
 
   const SCALES = {
     k: 1e3, m: 1e6, mn: 1e6, bn: 1e9, thousand: 1e3, million: 1e6, millions: 1e6, billion: 1e9,
-    bin: 1e3, milyon: 1e6, milyar: 1e9, tausend: 1e3, mio: 1e6, millionen: 1e6, milliarden: 1e9, mille: 1e3, milliards: 1e9, mil: 1e3, millones: 1e6
+    bin: 1e3, milyon: 1e6, milyar: 1e9, tausend: 1e3, mio: 1e6, millionen: 1e6, milliarden: 1e9, mille: 1e3, milliards: 1e9, mil: 1e3, millones: 1e6,
+    milhao: 1e6, milhoes: 1e6, bilhao: 1e9, bilhoes: 1e9, bilioes: 1e9,
+    тыс: 1e3, тысяча: 1e3, тысячи: 1e3, тысяч: 1e3, млн: 1e6, миллион: 1e6, миллиона: 1e6, миллионов: 1e6, млрд: 1e9, миллиард: 1e9, миллиарда: 1e9, миллиардов: 1e9
   };
   // "5 bin" is 5000 in Turkish but five containers in English; both readings are accepted.
   const AMBIGUOUS_SCALES = new Set(['m', 'bin', 'mil', 'mille']);
   const NUMBER_RE = /(?<![\p{L}\p{N}])(%\s?)?(\d+(?:[.,'’\u00a0\u202f ]\d+)*)(\s?%)?([\s\u00a0-]?\p{L}+(?:\s\p{L}+)?)?/gu;
-  const PERCENT_WORDS = /^[\s-]?(?:percent|per cent|pct|prozent|pour cent|por ciento)/i;
+  const PERCENT_WORDS = /^[\s-]?(?:percent|per cent|pct|prozent|pour cent|por ciento|por cento|процент)/i;
   const PERCENT_BEFORE = /yüzde\s*$/iu;
 
   function canonicalNumber(s) {
@@ -1353,16 +1432,19 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
   }
 
   // Units that turn a number into a different claim: "3 hours" must not support "3 years".
-  const YEAR_UNIT = /^(?:years?|yrs?|yil(?:lik|i|dir|da)?|sene(?:lik|dir)?|jahre?n?|ans?|annees?|anos?)$/;
-  const MONTH_UNIT = /^(?:months?|ay(?:lik|i|dir|da)?|monate?n?|mois|mes(?:es)?)$/;
-  const TIMES_UNIT = /^(?:x|times|fold|kat|kati|katina|fache?|fois|veces)$/;
-  const MONEY_BEFORE = /(?:[$€£₺¥]|(?<!\p{L})(?:usd|eur|gbp|chf|tl))\s?$/iu;
-  const MONEY_AFTER = /^\s?(?:(?:k|m|mn|bn|bin|mil|mio|milyon|milyar|thousand|million|billion|tausend|millionen|millions|millones)\s?)?(?:[$€£₺¥]|(?:usd|eur|euros?|avro|dollars?|gbp|pounds?|chf|tl)(?!\p{L})|dolar|lira)/iu;
+  const YEAR_UNIT = /^(?:years?|yrs?|yil(?:lik|i|dir|da)?|sene(?:lik|dir)?|jahre?n?|ans?|annees?|anos?|год(?:а|у|ы|ом|ов)?|лет(?:нии|него|нему|ним|няя|неи)?)$/;
+  const MONTH_UNIT = /^(?:months?|ay(?:lik|i|dir|da)?|monate?n?|mois|mes(?:es)?|месяц(?:а|ы|ев)?)$/;
+  const TIMES_UNIT = /^(?:x|times|fold|kat|kati|katina|fache?|fois|veces|vezes|раза?)$/;
+  const MONEY_BEFORE = /(?:[$€£₺¥₽]|(?<!\p{L})(?:usd|eur|gbp|chf|tl|brl))\s?$/iu;
+  const MONEY_AFTER = /^\s?(?:(?:k|m|mn|bn|bin|mil|mio|milyon|milyar|thousand|million|billion|tausend|millionen|millions|millones|milh(?:ão|ões)|bilh(?:ão|ões)|тыс\.?|тысяч[аи]?|млн\.?|миллион(?:а|ов)?|млрд\.?|миллиард(?:а|ов)?)\s?(?:de\s|d['’])?)?(?:[$€£₺¥₽]|r\$|(?:usd|eur|euros?|avro|dollars?|d[oó]lares|reais|brl|gbp|pounds?|chf|tl|руб|евро)(?!\p{L})|dolar|lira|рубл|доллар)/iu;
 
   /**
    * Numeric claims in a text. `options` holds alternative readings; one reading is a
    * list of canonical values ("1200", "15%", "3 years", "w:b2b") that must all be supported.
    */
+  const UNIT_LABELS = { money: () => msg('as an amount of money'), years: () => msg('years'), months: () => msg('months'), times: () => msg('times') };
+  const unitLabel = (unit) => (hasOwn(UNIT_LABELS, unit.trim()) ? ' ' + UNIT_LABELS[unit.trim()]() : unit);
+
   function extractNumbers(input) {
     const text = asciiDigits(String(input));
     const found = [];
@@ -1394,7 +1476,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
       const pieces = digits.split(/[\u00a0\u202f '’]/);
       if (pieces.length > 1) options.push(pieces.map((x, i) => value(x, 1, percent || i === pieces.length - 1)));
       const unit = options[0][options[0].length - 1].replace(/^[\d.]+/, '');
-      found.push({ label: ((pctBefore || '') + digits + (pctAfter || '')).trim() + (percent ? '' : unit.replace('money', 'as an amount of money')), options });
+      found.push({ label: ((pctBefore || '') + digits + (pctAfter || '')).trim() + (percent ? '' : unitLabel(unit)), options });
     }
     // Digits glued to letters are names (B2B, GA4, ISO9001), compared as a whole word.
     for (const m of text.matchAll(/(?<![\p{L}\p{N}])\p{L}+\d[\p{L}\p{N}]*/gu)) found.push({ label: m[0], options: [['w:' + fold(m[0])]] });
@@ -1406,7 +1488,11 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100, hundreds: 100, thousands: 1000, millions: 1e6, doubled: 2, doubling: 2, twice: 2, tripled: 3, tripling: 3, halved: 0.5, halving: 0.5,
     iki: 2, uc: 3, dort: 4, bes: 5, alti: 6, yedi: 7, sekiz: 8, dokuz: 9, yirmi: 20, otuz: 30, kirk: 40, elli: 50, altmis: 60, yetmis: 70, seksen: 80, doksan: 90, onlarca: 10, yuzlerce: 100, binlerce: 1000,
     zwei: 2, drei: 3, vier: 4, funf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10,
-    deux: 2, trois: 3, quatre: 4, cinq: 5, huit: 8, neuf: 9, dix: 10, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10
+    deux: 2, trois: 3, quatre: 4, cinq: 5, huit: 8, neuf: 9, dix: 10, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10,
+    dois: 2, duas: 2, quatro: 4, sete: 7, oito: 8, nove: 9, onze: 11, doze: 12, treze: 13, quinze: 15, vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, dezenas: 10, centenas: 100, dobrou: 2, triplicou: 3,
+    два: 2, две: 2, двух: 2, три: 3, трех: 3, четыре: 4, четырех: 4, пять: 5, пяти: 5, шесть: 6, шести: 6, семь: 7, семи: 7, восемь: 8, восьми: 8, девять: 9, девяти: 9, десять: 10, десяти: 10,
+    двумя: 2, тремя: 3, четырьмя: 4, пятью: 5, шестью: 6, семью: 7, восемью: 8, девятью: 9, десятью: 10, пятнадцатью: 15, двадцатью: 20, тридцатью: 30,
+    одиннадцать: 11, двенадцать: 12, пятнадцать: 15, пятнадцати: 15, двадцать: 20, двадцати: 20, тридцать: 30, тридцати: 30, сорок: 40, пятьдесят: 50, сто: 100, десятки: 10, сотни: 100, вдвое: 2, втрое: 3, удвоил: 2, удвоила: 2, утроил: 3, утроила: 3
   };
   const wordNumber = (f) => (hasOwn(NUMBER_WORDS, f) ? NUMBER_WORDS[f] : 0);
 
@@ -1508,14 +1594,14 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     /** Reason why a text must not be used, or an empty string. `source` is what it may be based on. */
     const rejection = (text, index, source) => {
       const numbers = unsupportedNumbers(text, index, source);
-      if (numbers.length) return 'number that your profile does not state there: ' + numbers.join(', ');
+      if (numbers.length) return msg('number that your profile does not state there: {list}', { list: numbers.join(', ') });
       const terms = reallyMissing.filter((t) => containsTerm(index, t));
-      return terms.length ? 'claims a skill the AI itself lists as missing: ' + terms.join(', ') : '';
+      return terms.length ? msg('claims a skill the AI itself lists as missing: {list}', { list: terms.join(', ') }) : '';
     };
 
     /** Softer signals. Translation and synonyms trigger them too, so a person has to decide. */
     const warnAbout = (text, index, source, where) => {
-      const warn = (message) => note('warning', where + message + ' Check ' + quoteText(text), text);
+      const warn = (message) => note('warning', message + ' ' + msg('Check {text}', { text: quoteText(text) }), text);
       const fresh = new Map();
       for (const t of jdTerms) {
         // Across languages only known concepts can be compared.
@@ -1527,40 +1613,40 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
       }
       // German capitalises every noun, so names do not stand out there.
       if (lang !== 'de') for (const name of unknownNames(text, index, whole, translated)) fresh.set(fold(name), name);
-      if (fresh.size) warn(' uses terms that are not in your Master Profile: ' + [...fresh.values()].join(', ') + '.');
+      if (fresh.size) warn(msg('{where} uses terms that are not in your Master Profile: {list}.', { where, list: [...fresh.values()].join(', ') }));
 
       const soft = softMissing.filter((t) => containsTerm(index, t));
-      if (soft.length) warn(' uses words that the AI itself lists as missing: ' + soft.join(', ') + '.');
+      if (soft.length) warn(msg('{where} uses words that the AI itself lists as missing: {list}.', { where, list: soft.join(', ') }));
 
       const elsewhere = [...index.concepts].filter((id) => CONCEPTS[id].tool && whole.index.concepts.has(id) && !source.index.concepts.has(id)).map((id) => CONCEPTS[id].name);
       elsewhere.push(...ownTools.filter((t) => containsTerm(index, t) && !containsTerm(source.index, t)));
-      if (elsewhere.length) warn(' mentions a tool that your profile states elsewhere, but not for this entry: ' + elsewhere.join(', ') + '.');
+      if (elsewhere.length) warn(msg('{where} mentions a tool that your profile states elsewhere, but not for this entry: {list}.', { where, list: elsewhere.join(', ') }));
 
       const spelled = spelledNumbers(index).filter((n) => (n.years || n.value !== '1') && !source.numbers.has(n.needs)).map((n) => n.label);
-      if (spelled.length) warn(' states a quantity in words that your profile text for it does not contain: ' + [...new Set(spelled)].join(', ') + '.');
+      if (spelled.length) warn(msg('{where} states a quantity in words that your profile text for it does not contain: {list}.', { where, list: [...new Set(spelled)].join(', ') }));
 
       if (!translated) {
         const content = index.tokens.filter((t) => !ALL_STOPWORDS.has(t.f) && t.f.length > 3);
         const shared = content.filter((t) => source.index.stems.has(t.s)).length;
-        if (content.length >= 4 && shared / content.length < 0.2) warn(' has text with little overlap with your own words.');
+        if (content.length >= 4 && shared / content.length < 0.2) warn(msg('{where} has text with little overlap with your own words.', { where }));
       }
     };
 
     const ignored = options.ignoredKeys || [];
-    if (ignored.length) note('info', 'Ignored fields that are not part of the response format: ' + ignored.slice(0, 10).join(', ') + '.');
+    if (ignored.length) note('info', msg('Ignored fields that are not part of the response format: {list}.', { list: ignored.slice(0, 10).join(', ') }));
 
     let summary = master.summary;
     if (response.tailoredSummary) {
       const index = indexText(response.tailoredSummary);
       const reason = rejection(response.tailoredSummary, index, whole);
       if (reason) {
-        note('removed', 'Summary rejected (' + reason + '). ' + (master.summary ? 'Your original summary is used.' : 'The summary is left out.'));
+        note('removed', msg('Summary rejected ({reason}).', { reason }) + ' ' + (master.summary ? msg('Your original summary is used.') : msg('The summary is left out.')));
       } else {
         summary = response.tailoredSummary;
-        warnAbout(summary, index, whole, 'Summary');
+        warnAbout(summary, index, whole, msg('Summary'));
       }
     } else if (master.summary) {
-      note('info', 'The AI returned no summary. Your original summary is used.');
+      note('info', msg('The AI returned no summary. Your original summary is used.'));
     }
 
     const mergeEntries = (listName, returned, kind) => {
@@ -1571,7 +1657,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
       for (const item of returned) {
         const own = byId.get(item.id);
         if (!own || seen.has(item.id)) {
-          note('removed', kind + ' entry with ' + (own ? 'repeated' : 'unknown') + ' id ' + quoteText(item.id) + ' was dropped.');
+          note('removed', (own ? msg('{kind} entry with repeated id {id} was dropped.', { kind, id: quoteText(item.id) }) : msg('{kind} entry with unknown id {id} was dropped.', { kind, id: quoteText(item.id) })));
           continue;
         }
         seen.add(item.id);
@@ -1584,9 +1670,9 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
           const reason = rejection(item.role, index, source);
           if (translated && !reason) {
             merged.role = item.role;
-            note('info', where + ': title shown as ' + quoteText(item.role) + ', translated by the AI. Check that it is accurate.');
+            note('info', msg('{where}: title shown as {title}, translated by the AI. Check that it is accurate.', { where, title: quoteText(item.role) }));
           } else {
-            note('removed', where + ': changed title ' + quoteText(item.role) + ' was rejected' + (reason ? ' (' + reason + ')' : '') + '. Your original title is used.');
+            note('removed', msg('{where}: changed title {title} was rejected{reason}. Your original title is used.', { where, title: quoteText(item.role), reason: reason ? ' (' + reason + ')' : '' }));
           }
         }
 
@@ -1595,34 +1681,36 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
           const index = indexText(bullet);
           const reason = rejection(bullet, index, source);
           if (reason) {
-            note('removed', where + ': bullet removed (' + reason + '): ' + quoteText(bullet));
+            note('removed', msg('{where}: bullet removed ({reason}): {text}', { where, reason, text: quoteText(bullet) }));
           } else {
             kept.push(bullet);
             warnAbout(bullet, index, source, where);
           }
         }
         if (kept.length > own.bullets.length) {
-          note('warning', where + ' has ' + kept.length + ' bullets, but your profile has ' + own.bullets.length + '. Check that nothing was added.');
+          note('warning', msg('{where} has {n} bullets, but your profile has {own}. Check that nothing was added.', { where, n: kept.length, own: own.bullets.length }));
         }
         if (kept.length) merged.bullets = kept;
-        else if (own.bullets.length) note('info', where + ': your original bullets are used.');
+        else if (own.bullets.length) note('info', msg('{where}: your original bullets are used.', { where }));
         out.push(merged);
       }
       for (const own of master[listName]) {
         if (seen.has(own.id) || isEntryEmpty(listName, own)) continue;
         out.push(own);
-        note('info', nameOf(own) + ' was not returned by the AI. It is kept unchanged' + (translated ? ', in the language of your profile,' : '') + ' at the end.');
+        note('info', translated
+          ? msg('{where} was not returned by the AI. It is kept unchanged, in the language of your profile, at the end.', { where: nameOf(own) })
+          : msg('{where} was not returned by the AI. It is kept unchanged at the end.', { where: nameOf(own) }));
       }
       return out;
     };
 
-    const experience = mergeEntries('experience', response.tailoredExperience, 'Experience');
-    const projects = mergeEntries('projects', response.tailoredProjects, 'Project');
+    const experience = mergeEntries('experience', response.tailoredExperience, msg('Experience'));
+    const projects = mergeEntries('projects', response.tailoredProjects, msg('Project'));
 
     // Skills keep their categories; relevance decides the order of groups and of items in a group.
     const masterSkills = new Set(master.skills.flatMap((g) => g.items.map(fold)));
     const invented = response.prioritizedSkills.filter((s) => !masterSkills.has(fold(s)));
-    if (invented.length) note('removed', 'Skills not in your Master Profile were dropped: ' + invented.join(', ') + '.');
+    if (invented.length) note('removed', msg('Skills not in your Master Profile were dropped: {list}.', { list: invented.join(', ') }));
     const rank = new Map(response.prioritizedSkills.map((s, i) => [fold(s), i]));
     const rankOf = (s) => (rank.has(fold(s)) ? rank.get(fold(s)) : Number.MAX_SAFE_INTEGER);
     const groupRank = (g) => Math.min(Number.MAX_SAFE_INTEGER, ...g.items.map(rankOf));
@@ -1632,10 +1720,10 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
 
     if (!translated) {
       const unproven = response.matchedKeywords.filter((t) => !containsTerm(whole.index, t));
-      if (unproven.length) note('warning', 'The AI counts these keywords as matched, but they are not literally in your Master Profile: ' + unproven.join(', ') + '.');
+      if (unproven.length) note('warning', msg('The AI counts these keywords as matched, but they are not literally in your Master Profile: {list}.', { list: unproven.join(', ') }));
     }
     const present = response.missingKeywords.filter((t) => containsTerm(whole.index, t));
-    if (present.length) note('info', 'The AI lists these keywords as missing, but your Master Profile mentions them: ' + present.join(', ') + '.');
+    if (present.length) note('info', msg('The AI lists these keywords as missing, but your Master Profile mentions them: {list}.', { list: present.join(', ') }));
 
     return { cv: { ...master, summary, experience, projects, skills }, audit: sortAudit(audit), lang, profileLang };
   }
@@ -1651,7 +1739,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     }
   }
 
-  const TOO_LONG = ' stopped early because the answer was too long. Shorten the profile or use another model.';
+  const tooLong = (name) => new ApiError(msg('{name} stopped early because the answer was too long. Shorten the profile or use another model.', { name }));
 
   const PROVIDERS = {
     gemini: {
@@ -1669,12 +1757,12 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
       },
       read(json) {
         const blocked = json.promptFeedback && json.promptFeedback.blockReason;
-        if (blocked) throw new ApiError('Gemini blocked the request (' + blocked + '). Check the job description for unusual content.');
+        if (blocked) throw new ApiError(msg('Gemini blocked the request ({reason}). Check the job description for unusual content.', { reason: blocked }));
         const candidate = (json.candidates || [])[0];
-        if (!candidate) throw new ApiError('Gemini returned no answer. Please try again.');
+        if (!candidate) throw new ApiError(msg('{name} returned an empty answer. Please try again.', { name: 'Gemini' }));
         const reason = candidate.finishReason;
-        if (reason === 'MAX_TOKENS') throw new ApiError('Gemini' + TOO_LONG);
-        if (reason && reason !== 'STOP') throw new ApiError('Gemini stopped without a complete answer (' + reason + '). Try again or use another model.');
+        if (reason === 'MAX_TOKENS') throw tooLong('Gemini');
+        if (reason && reason !== 'STOP') throw new ApiError(msg('{name} returned an incomplete answer ({reason}). Try again or use another model.', { name: 'Gemini', reason }));
         const parts = (candidate.content && candidate.content.parts) || [];
         return parts.filter((p) => !p.thought && typeof p.text === 'string').map((p) => p.text).join('');
       },
@@ -1696,12 +1784,12 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
       read(json) {
         const content = (json.output || []).filter((o) => o.type === 'message').flatMap((o) => o.content || []);
         const refusal = content.find((c) => c.type === 'refusal');
-        if (refusal) throw new ApiError('OpenAI declined the request: ' + clip(String(refusal.refusal || 'no reason given'), 200));
+        if (refusal) throw new ApiError(msg('OpenAI declined the request: {reason}', { reason: clip(String(refusal.refusal || msg('no reason given')), 200) }));
         if (json.status === 'incomplete') {
-          const why = (json.incomplete_details && json.incomplete_details.reason) || 'unknown reason';
-          throw new ApiError(why === 'max_output_tokens' ? 'OpenAI' + TOO_LONG : 'OpenAI returned an incomplete answer (' + why + '). Try again or use another model.');
+          const why = (json.incomplete_details && json.incomplete_details.reason) || msg('unknown reason');
+          throw why === 'max_output_tokens' ? tooLong('OpenAI') : new ApiError(msg('{name} returned an incomplete answer ({reason}). Try again or use another model.', { name: 'OpenAI', reason: why }));
         }
-        if (json.status === 'failed') throw new ApiError('OpenAI could not complete the request. Please try again.');
+        if (json.status === 'failed') throw new ApiError(msg('OpenAI could not complete the request. Please try again.'));
         return content.filter((c) => c.type === 'output_text').map((c) => c.text).join('');
       },
       modelsUrl: 'https://api.openai.com/v1/models',
@@ -1720,9 +1808,9 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
         return { url: 'https://api.anthropic.com/v1/messages', body };
       },
       read(json) {
-        if (json.stop_reason === 'refusal') throw new ApiError('Anthropic declined the request. Check the job description for unusual content or try another model.');
-        if (json.stop_reason === 'max_tokens') throw new ApiError('Anthropic' + TOO_LONG);
-        if (json.stop_reason === 'schema_enforcement_failed') throw new ApiError('Anthropic could not produce the required JSON format. Please try again.');
+        if (json.stop_reason === 'refusal') throw new ApiError(msg('Anthropic declined the request. Check the job description for unusual content or try another model.'));
+        if (json.stop_reason === 'max_tokens') throw tooLong('Anthropic');
+        if (json.stop_reason === 'schema_enforcement_failed') throw new ApiError(msg('Anthropic could not produce the required JSON format. Please try again.'));
         const blocks = (json.content || []).filter((b) => b.type === 'text');
         return blocks.length ? blocks[blocks.length - 1].text : '';
       },
@@ -1755,32 +1843,35 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     const reasons = (Array.isArray(error.details) ? error.details : []).map((d) => d && d.reason);
     let detail = typeof error.message === 'string' ? error.message.replace(/\s+/g, ' ') : '';
     if (key) detail = detail.split(key).join('[key]');
-    const suffix = detail ? ' ' + name + ' says: ' + clip(detail, 220) : '';
+    const suffix = detail ? ' ' + msg('{name} says: {detail}', { name, detail: clip(detail, 220) }) : '';
 
     if (status === 401 || reasons.includes('API_KEY_INVALID')) {
-      return new ApiError(name + ' did not accept the API key. Check it in Settings.', { status, kind: 'key' });
+      return new ApiError(msg('{name} did not accept the API key. Check it in Settings.', { name }), { status, kind: 'key' });
     }
     if (status === 402 || [error.code, error.type].includes('insufficient_quota') || (status === 400 && /credit balance/i.test(detail))) {
-      return new ApiError('Your ' + name + ' account has no credit or quota left. Check billing with the provider, or use Copy AI Prompt instead.', { status, kind: 'billing' });
+      return new ApiError(msg('Your {name} account has no credit or quota left. Check billing with the provider, or use Copy AI Prompt instead.', { name }), { status, kind: 'billing' });
     }
     if (status === 403) {
-      const hint = providerId === 'gemini' ? ' If the key is restricted to certain websites, add the address of this page to its list.' : '';
-      return new ApiError('This ' + name + ' key has no permission for the request or the model.' + hint, { status, kind: 'key' });
+      const hint = providerId === 'gemini' ? ' ' + msg('If the key is restricted to certain websites, add the address of this page to its list.') : '';
+      return new ApiError(msg('This {name} key has no permission for the request or the model.', { name }) + hint, { status, kind: 'key' });
     }
-    if (status === 404) return new ApiError((model ? 'Model "' + model + '"' : 'The address') + ' was not found at ' + name + '. Choose another model in Settings.', { status, kind: 'model' });
-    if (status === 413) return new ApiError('The request is too large for ' + name + '. Shorten the job description or the profile.', { status });
+    if (status === 404) {
+      const text = model ? msg('Model "{model}" was not found at {name}. Choose another model in Settings.', { model, name }) : msg('The address was not found at {name}.', { name });
+      return new ApiError(text, { status, kind: 'model' });
+    }
+    if (status === 413) return new ApiError(msg('The request is too large for {name}. Shorten the job description or the profile.', { name }), { status });
     if (status === 429) {
-      return new ApiError(name + ' rate limit reached. Wait a minute and try again.', { status, kind: 'rate', retryable: true, retryAfter: retryAfterSeconds(retryHeader, body) });
+      return new ApiError(msg('{name} rate limit reached. Wait a minute and try again.', { name }), { status, kind: 'rate', retryable: true, retryAfter: retryAfterSeconds(retryHeader, body) });
     }
-    if (status === 400) return new ApiError(name + ' rejected the request.' + suffix, { status, kind: 'request' });
+    if (status === 400) return new ApiError(msg('{name} rejected the request.', { name }) + suffix, { status, kind: 'request' });
     if (status >= 500) {
-      return new ApiError(name + (status === 503 || status === 529 ? ' is overloaded right now.' : ' has a server problem (HTTP ' + status + ').') + ' Please try again in a few minutes.',
+      return new ApiError((status === 503 || status === 529 ? msg('{name} is overloaded right now.', { name }) : msg('{name} has a server problem (HTTP {status}).', { name, status })) + ' ' + msg('Please try again in a few minutes.'),
         { status, kind: 'server', retryable: [500, 503, 529].includes(status), retryAfter: retryAfterSeconds(retryHeader, body) });
     }
-    return new ApiError(name + ' returned an unexpected error (HTTP ' + status + ').' + suffix, { status });
+    return new ApiError(msg('{name} returned an unexpected error (HTTP {status}).', { name, status }) + suffix, { status });
   }
 
-  const abortError = () => new ApiError('Cancelled.', { kind: 'abort' });
+  const abortError = () => new ApiError(msg('Cancelled.'), { kind: 'abort' });
 
   function sleep(ms, signal) {
     return new Promise((resolve, reject) => {
@@ -1799,8 +1890,8 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
       return { status: res.status, ok: res.ok, json: parseJsonOrNull(text), retryHeader: res.headers.get('retry-after') };
     } catch (e) {
       if (signal.aborted) throw abortError();
-      if (navigator.onLine === false) throw new ApiError('You are offline. Connect to the internet and try again.', { kind: 'offline' });
-      throw new ApiError('Could not reach ' + PROVIDERS[providerId].label + '. Check your connection, VPN or ad blocker and try again.', { kind: 'network' });
+      if (navigator.onLine === false) throw new ApiError(msg('You are offline. Connect to the internet and try again.'), { kind: 'offline' });
+      throw new ApiError(msg('Could not reach {name}. Check your connection, VPN or ad blocker and try again.', { name: PROVIDERS[providerId].label }), { kind: 'network' });
     }
   }
 
@@ -1812,24 +1903,25 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
       const { url, body } = p.request(model, prompt, withSchema);
       const res = await exchange(provider, url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...p.headers(key) }, body: JSON.stringify(body) }, signal);
       if (res.ok) {
-        if (!isObject(res.json)) throw new ApiError(p.label + ' sent an unreadable response. Please try again.');
+        if (!isObject(res.json)) throw new ApiError(msg('{name} sent an unreadable response. Please try again.', { name: p.label }));
         const text = p.read(res.json);
-        if (!text || !text.trim()) throw new ApiError(p.label + ' returned an empty answer. Please try again.');
+        if (!text || !text.trim()) throw new ApiError(msg('{name} returned an empty answer. Please try again.', { name: p.label }));
         return text;
       }
       const err = describeHttpError(provider, res.status, res.json, { model, key, retryHeader: res.retryHeader });
       if (err.kind === 'request' && withSchema) {
         // Some models do not support structured output. The prompt describes the format as well.
         withSchema = false;
-        onStatus(p.label + ' did not accept the JSON schema. Trying once more without it...');
+        onStatus(msg('{name} did not accept the JSON schema. Trying once more without it...', { name: p.label }));
         continue;
       }
       if (!err.retryable || retries >= MAX_RETRIES) throw err;
       const wait = Math.min(MAX_RETRY_WAIT_S, err.retryAfter !== null ? err.retryAfter : [2, 5][retries]);
       retries++;
-      onStatus(p.label + (err.kind === 'rate' ? ' rate limit reached.' : ' is busy.') + ' Retry ' + retries + ' of ' + MAX_RETRIES + ' in ' + Math.ceil(wait) + ' s...');
+      onStatus((err.kind === 'rate' ? msg('{name} rate limit reached.', { name: p.label }) : msg('{name} is busy.', { name: p.label })) + ' ' +
+        msg('Retry {n} of {max} in {seconds} s...', { n: retries, max: MAX_RETRIES, seconds: Math.ceil(wait) }));
       await sleep(wait * 1000, signal);
-      onStatus('Asking ' + p.label + ' again...');
+      onStatus(msg('Asking {name} again...', { name: p.label }));
     }
   }
 
@@ -1838,14 +1930,14 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     const res = await exchange(provider, p.modelsUrl, { method: 'GET', headers: p.headers(key) }, signal);
     if (!res.ok) throw describeHttpError(provider, res.status, res.json, { key, retryHeader: res.retryHeader });
     const models = isObject(res.json) ? p.readModels(res.json).filter(Boolean) : [];
-    if (!models.length) throw new ApiError(p.label + ' returned no usable models for this key.');
+    if (!models.length) throw new ApiError(msg('{name} returned no usable models for this key.', { name: p.label }));
     return [...new Set(models)].sort();
   }
 
   /** Copying from web pages adds spaces and line breaks, and headers must be plain ASCII. */
   function cleanApiKey(input) {
     const key = String(input || '').replace(/[\s\u200b-\u200d\u2060\ufeff]+/g, '');
-    if (key && !/^[\x21-\x7e]+$/.test(key)) throw new Error('The API key contains characters that are not allowed. Copy it again from the provider.');
+    if (key && !/^[\x21-\x7e]+$/.test(key)) throw new Error(msg('The API key contains characters that are not allowed. Copy it again from the provider.'));
     return key;
   }
 
@@ -1864,7 +1956,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
         window.localStorage.setItem(key, value);
         return '';
       } catch (e) {
-        return e && /quota/i.test(e.name) ? 'BROWSER STORAGE IS FULL' : 'BROWSER STORAGE IS BLOCKED';
+        return e && /quota/i.test(e.name) ? msg('BROWSER STORAGE IS FULL') : msg('BROWSER STORAGE IS BLOCKED');
       }
     },
     remove(key) {
@@ -1902,7 +1994,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
 
   const EXPECTED_WORDS = new Set(Object.values(EXPECTED).flat().map(fold));
   const MONTH_LOOKUP = new Map();
-  for (const table of [MONTHS_LONG, MONTHS]) {
+  for (const table of [MONTHS_LONG, MONTHS_SHORT, MONTHS]) {
     for (const names of Object.values(table)) names.forEach((m, i) => MONTH_LOOKUP.set(fold(m.replace('.', '')), i));
   }
 
@@ -1949,14 +2041,15 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
         node.dataset.edit = key;
         node.dataset.from = from;
         node.contentEditable = 'true';
+        node.dataset.empty = msg('Left out');
       }
       return node;
     };
     const present = (nodes) => nodes.filter(Boolean);
 
     if (isProfileEmpty(cv)) {
-      paper.lang = 'en';
-      paper.replaceChildren(el('p', 'cv-empty', 'Fill in your Master Profile to see the CV here.'));
+      paper.lang = uiLang;
+      paper.replaceChildren(el('p', 'cv-empty', msg('Fill in your Master Profile to see the CV here.')));
       return [];
     }
 
@@ -2032,7 +2125,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
    * 14. DOM access and form rendering
    * ===================================================================== */
 
-  const REQUIRED_IDS = ('app-header btn-load-sample btn-import-json btn-export-json btn-reset-all btn-open-settings file-import save-status workspace pane-left pane-right ' +
+  const REQUIRED_IDS = ('app-header ui-language btn-load-sample btn-import-json btn-export-json btn-reset-all btn-open-settings file-import save-status workspace pane-left pane-right ' +
     'section-profile btn-view-form btn-view-json profile-form-view profile-json-view ' + PERSONAL_KEYS.map((k) => 'pf-' + k).join(' ') + ' pf-summary ' +
     LIST_NAMES.map((n) => 'list-' + n + ' btn-add-' + n).join(' ') + ' profile-json profile-json-error ' +
     'section-jd jd-input jd-stats btn-clear-jd section-ai provider-status btn-tailor btn-cancel btn-copy-prompt btn-open-paste ai-status ' +
@@ -2052,7 +2145,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
   const focusOn = (id) => { const n = $(id); if (n) n.focus(); };
   const on = (id, event, handler) => { const n = $(id); if (n) n.addEventListener(event, handler); };
 
-  const cardTitle = (listName, entry) => LISTS[listName].title(entry).filter((s) => s && s.trim()).join(', ') || 'New ' + LISTS[listName].noun;
+  const cardTitle = (listName, entry) => LISTS[listName].title(entry).filter((s) => s && s.trim()).join(', ') || msg('New {item}', { item: msg(LISTS[listName].noun) });
 
   function fieldValue(field, entry) {
     if (field.type === 'lines') return entry[field.key].join('\n');
@@ -2076,7 +2169,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     const title = cardTitle(listName, entry);
     const head = el('div', 'card-head');
     const actions = el('div', 'card-actions');
-    for (const [action, label, verb] of [['up', 'Up', 'Move up'], ['down', 'Down', 'Move down'], ['remove', 'Remove', 'Remove']]) {
+    for (const [action, label, verb] of [['up', msg('Up'), msg('Move up')], ['down', msg('Down'), msg('Move down')], ['remove', msg('Remove'), msg('Remove')]]) {
       const b = el('button', 'btn btn-small' + (action === 'remove' ? ' btn-danger' : ''), label);
       b.type = 'button';
       b.dataset.action = action;
@@ -2092,18 +2185,18 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
       const multi = f.type !== 'text';
       const id = 'f-' + listName + '-' + index + '-' + f.key;
       const wrap = el('div', 'field' + (f.wide || multi ? ' field-wide' : ''));
-      const label = el('label', '', f.label);
+      const label = el('label', '', msg(f.label));
       label.htmlFor = id;
       const input = el(multi ? 'textarea' : 'input', multi ? 'input textarea' : 'input');
       input.id = id;
       input.dataset.key = f.key;
       if (multi) input.rows = f.rows;
       else { input.type = 'text'; input.autocomplete = 'off'; }
-      if (f.placeholder) input.placeholder = f.placeholder;
+      if (f.placeholder) input.placeholder = msg(f.placeholder);
       input.value = fieldValue(f, entry);
       wrap.append(label, input);
       if (f.help) {
-        const help = el('p', 'field-help', f.help);
+        const help = el('p', 'field-help', msg(f.help));
         help.id = id + '-help';
         input.setAttribute('aria-describedby', help.id);
         wrap.append(help);
@@ -2148,12 +2241,20 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     pending: { profile: 0, jd: 0, json: 0 }
   };
 
+  // Kept, so the line can be shown again in another interface language.
+  let saveStatus = ['', {}];
+  function setSaveStatus(text, params = {}) {
+    saveStatus = [text, params];
+    setText('save-status', msg(text, params));
+  }
+
   function reportSave(problem) {
-    setText('save-status', problem ? 'NOT SAVED: ' + problem : 'SAVED ' + new Date().toTimeString().slice(0, 5));
+    if (problem) setSaveStatus('NOT SAVED: {problem}', { problem });
+    else setSaveStatus('SAVED {time}', { time: new Date().toTimeString().slice(0, 5) });
   }
 
   function saveProfile() {
-    reportSave(state.persistProfile ? storage.set(KEYS.profile, JSON.stringify(state.clean)) : 'OLD PROFILE IS UNREADABLE AND COULD NOT BE COPIED. EXPORT YOUR DATA');
+    reportSave(state.persistProfile ? storage.set(KEYS.profile, JSON.stringify(state.clean)) : msg('OLD PROFILE IS UNREADABLE AND COULD NOT BE COPIED. EXPORT YOUR DATA'));
   }
 
   function saveTailored() {
@@ -2202,7 +2303,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     try {
       parsed = normalizeProfile(JSON.parse(box.value.replace(/^\uFEFF/, '')));
     } catch (e) {
-      showJsonError((e instanceof SyntaxError ? 'JSON error: ' + e.message + '.' : e.message) + ' The last valid version is still in use.');
+      showJsonError((e instanceof SyntaxError ? msg('JSON error: {problem}.', { problem: e.message }) : e.message) + ' ' + msg('The last valid version is still in use.'));
       return;
     }
     showJsonError('');
@@ -2234,7 +2335,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     state.result = state.tailored ? joinTailored(state.tailored, state.clean) : null;
     if (!state.result) state.view = 'master';
     const n = state.analysis ? state.analysis.wordCount : 0;
-    setText('jd-stats', n + (n === 1 ? ' WORD' : ' WORDS') + (state.analysis ? ' / LANG: ' + state.analysis.lang.toUpperCase() : ''));
+    setText('jd-stats', msgN(n, '{n} WORD', '{n} WORDS') + (state.analysis ? ' / ' + msg('LANG: {code}', { code: state.analysis.lang.toUpperCase() }) : ''));
     renderAnalysis();
     renderAudit();
     renderPreview();
@@ -2245,8 +2346,8 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
   /** Joins a stored AI answer with the profile as it is now and reports what is outdated. */
   function joinTailored(record, profile) {
     const stale = [];
-    if (record.profileHash !== profileHash(profile)) stale.push('Master Profile changed since this result. Tailor again before you send the CV.');
-    if (record.jdHash !== hashText(state.jd.trim())) stale.push('Job description changed since this result. Tailor again before you send the CV.');
+    if (record.profileHash !== profileHash(profile)) stale.push(msg('Master Profile changed since this result. Tailor again before you send the CV.'));
+    if (record.jdHash !== hashText(state.jd.trim())) stale.push(msg('Job description changed since this result. Tailor again before you send the CV.'));
 
     // An id that now belongs to another employer or project must not inherit the old bullets.
     const moved = [];
@@ -2264,14 +2365,14 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     };
     const joined = applyIntegrityGuard(profile, response, record);
     const audit = stale.map((text) => ({ level: 'warning', text }));
-    if (moved.length) audit.push({ level: 'warning', text: 'These entries were renamed after the result, so your original bullets are used: ' + moved.join('; ') + '.' });
+    if (moved.length) audit.push({ level: 'warning', text: msg('These entries were renamed after the result, so your original bullets are used: {list}.', { list: moved.join('; ') }) });
 
     const used = renderPaper(document.createElement('article'), joined.cv, joined.lang, joined.lang !== joined.profileLang, { edits: record.edits });
     const lost = record.edits.filter((e) => !used.includes(e));
-    if (lost.length) audit.push({ level: 'warning', text: 'These edits are not shown, because the text below them has changed: ' + lost.map((e) => quoteText(e.to || 'left out: ' + e.from)).join('; ') + '.' });
+    if (lost.length) audit.push({ level: 'warning', text: msg('These edits are not shown, because the text below them has changed: {list}.', { list: lost.map((e) => quoteText(e.to || msg('left out: {text}', { text: e.from }))).join('; ') }) });
     const edited = new Set(used.map((e) => e.from));
     audit.push(...joined.audit.filter((a) => a.about === undefined || !edited.has(cleanLine(a.about))));
-    if (used.length) audit.push({ level: 'info', text: used.length + (used.length === 1 ? ' line was' : ' lines were') + ' edited by you. Your own changes are not checked.' });
+    if (used.length) audit.push({ level: 'info', text: msgN(used.length, '{n} line was edited by you. Your own changes are not checked.', '{n} lines were edited by you. Your own changes are not checked.') });
     return { ...joined, audit, stale: stale.length > 0 };
   }
 
@@ -2288,12 +2389,12 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     const matched = ai ? ai.matchedKeywords : local.matched;
     const missing = ai ? ai.missingKeywords : local.missing;
 
-    setText('analysis-source', ai ? 'AI RESPONSE' + (state.result.stale ? ' (OUTDATED)' : '') : 'LOCAL SCAN');
+    setText('analysis-source', !ai ? msg('LOCAL SCAN') : state.result.stale ? msg('AI RESPONSE (OUTDATED)') : msg('AI RESPONSE'));
     setText('score-value', score === null ? '--' : String(score));
     const meter = $('score-meter');
     if (meter) {
       meter.setAttribute('aria-valuenow', String(score || 0));
-      meter.setAttribute('aria-valuetext', score === null ? 'No score yet' : score + ' of 100');
+      meter.setAttribute('aria-valuetext', score === null ? msg('No score yet') : msg('{score} of 100', { score }));
     }
     const fill = $('score-meter-fill');
     if (fill) fill.style.setProperty('--score', String(score || 0));
@@ -2304,9 +2405,8 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
 
     const empty = $('keywords-empty');
     if (empty) {
-      if (empty.dataset.defaultText === undefined) empty.dataset.defaultText = empty.textContent;
       empty.hidden = matched.length + missing.length > 0;
-      setText('keywords-empty', state.jd.trim() ? 'No clear skill keywords found in this job description.' : empty.dataset.defaultText);
+      setText('keywords-empty', state.jd.trim() ? msg('No clear skill keywords found in this job description.') : msg('Paste a job description to see which of its keywords your profile covers.'));
     }
   }
 
@@ -2315,13 +2415,15 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     const items = state.result ? state.result.audit.slice() : [];
     const count = (level) => items.filter((a) => a.level === level).length;
     const warnings = count('warning');
-    setText('audit-summary', count('removed') + ' REMOVED / ' + warnings + (warnings === 1 ? ' WARNING / ' : ' WARNINGS / ') + count('info') + ' INFO');
-    if (!count('removed') && !warnings) items.push({ level: 'info', text: 'No unsupported content found. Automatic checks cannot catch everything, so read the CV before you send it.' });
+    setText('audit-summary', [msg('{n} REMOVED', { n: count('removed') }), msgN(warnings, '{n} WARNING', '{n} WARNINGS'), msg('{n} INFO', { n: count('info') })].join(' / '));
+    if (!count('removed') && !warnings) items.push({ level: 'info', text: msg('No unsupported content found. Automatic checks cannot catch everything, so read the CV before you send it.') });
     const list = $('audit-list');
     if (list) {
+      const labels = { removed: msg('REMOVED'), warning: msg('WARNING'), info: msg('INFO') };
       list.replaceChildren(...items.map((a) => {
         const li = el('li', 'audit-item', a.text);
         li.dataset.level = a.level;
+        li.dataset.label = labels[a.level];
         return li;
       }));
     }
@@ -2436,7 +2538,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
 
   async function undoEdits() {
     const n = state.tailored ? state.tailored.edits.length : 0;
-    if (!n || !(await confirmDialog('Undo ' + (n === 1 ? 'your edit' : 'all ' + n + ' edits') + ' in the tailored CV?'))) return;
+    if (!n || !(await confirmDialog(msgN(n, 'Undo your edit in the tailored CV?', 'Undo all {n} edits in the tailored CV?')))) return;
     state.tailored.edits = [];
     saveTailored();
     refreshDerived();
@@ -2446,7 +2548,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
   /** A new AI result replaces the old one, so edits by hand need a yes first. */
   async function mayReplaceEdits() {
     const n = state.tailored ? state.tailored.edits.length : 0;
-    return !n || confirmDialog('A new result replaces the tailored CV, including ' + (n === 1 ? 'the line' : 'the ' + n + ' lines') + ' you edited. Continue?');
+    return !n || confirmDialog(msgN(n, 'A new result replaces the tailored CV, including the line you edited. Continue?', 'A new result replaces the tailored CV, including the {n} lines you edited. Continue?'));
   }
 
   function setView(view) {
@@ -2459,11 +2561,11 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
   function updatePageEstimate() {
     const paper = $('cv-paper');
     const width = paper ? paper.getBoundingClientRect().width : 0;
-    if (!width || !paper.firstElementChild || isProfileEmpty(state.clean)) { setText('page-estimate', 'EST. 0 PAGES'); return; }
+    if (!width || !paper.firstElementChild || isProfileEmpty(state.clean)) { setText('page-estimate', msg('EST. {n} PAGES', { n: 0 })); return; }
     // Measured against the paper width, so the result does not depend on the zoom level.
     const height = paper.lastElementChild.getBoundingClientRect().bottom - paper.firstElementChild.getBoundingClientRect().top;
     const pages = Math.max(1, Math.ceil((height * PAPER_WIDTH_MM) / width / PRINTABLE_HEIGHT_MM));
-    setText('page-estimate', 'EST. ' + pages + (pages === 1 ? ' PAGE' : ' PAGES'));
+    setText('page-estimate', msgN(pages, 'EST. {n} PAGE', 'EST. {n} PAGES'));
   }
 
   function watchPaperWidth() {
@@ -2554,8 +2656,8 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
   /** Returns a message when something is missing, otherwise ''. */
   function missingInput(needJd) {
     flushPending();
-    if (!hasCareerContent(state.clean)) return 'Your Master Profile is empty. Add experience, projects or skills first.';
-    if (needJd && !state.jd.trim()) return 'Paste a job description first.';
+    if (!hasCareerContent(state.clean)) return msg('Your Master Profile is empty. Add experience, projects or skills first.');
+    if (needJd && !state.jd.trim()) return msg('Paste a job description first.');
     return '';
   }
 
@@ -2591,8 +2693,8 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     const { audit } = state.result;
     const removed = audit.filter((a) => a.level === 'removed').length;
     const warnings = audit.filter((a) => a.level === 'warning').length;
-    if (removed || warnings) setAiStatus('Tailored CV ready: ' + removed + ' removed, ' + warnings + (warnings === 1 ? ' warning' : ' warnings') + '. Read the integrity audit before you send it.', 'warn');
-    else setAiStatus('Tailored CV ready. Read it before you send it.', 'ok');
+    if (removed || warnings) setAiStatus(msgN(warnings, 'Tailored CV ready: {removed} removed, {n} warning. Read the integrity audit before you send it.', 'Tailored CV ready: {removed} removed, {n} warnings. Read the integrity audit before you send it.', { removed }), 'warn');
+    else setAiStatus(msg('Tailored CV ready. Read it before you send it.'), 'ok');
   }
 
   function setRunning(running) {
@@ -2612,15 +2714,15 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     clearTimeout(run.timer);
     run.controller.abort();
     setRunning(false);
-    setAiStatus('Cancelled.');
+    setAiStatus(msg('Cancelled.'));
   }
 
   function describeRunError(e, run, label) {
-    if (run.timedOut) return label + ' did not answer within ' + REQUEST_TIMEOUT_MS / 60000 + ' minutes. Try again or choose a faster model.';
-    if (e instanceof ResponseError) return label + ' answered, but the answer cannot be used. ' + e.message + ' Please try again.';
+    if (run.timedOut) return msg('{name} did not answer within {minutes} minutes. Try again or choose a faster model.', { name: label, minutes: REQUEST_TIMEOUT_MS / 60000 });
+    if (e instanceof ResponseError) return msg('{name} answered, but the answer cannot be used. {problem} Please try again.', { name: label, problem: e.message });
     if (e instanceof ApiError) return e.message;
     console.error('ATS Tailor: unexpected error while tailoring:', e && e.name);
-    return 'Something went wrong while reading the answer. Please try again.';
+    return msg('Something went wrong while reading the answer. Please try again.');
   }
 
   async function runTailoring() {
@@ -2630,9 +2732,9 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     const model = state.settings.models[provider];
     const { label } = PROVIDERS[provider];
     if (!key) {
-      setAiStatus('No API key for ' + label + '. Add one in Settings, or use Copy AI Prompt without a key.', 'error');
+      setAiStatus(msg('No API key for {name}. Add one in Settings, or use Copy AI Prompt without a key.', { name: label }), 'error');
       openSettings();
-      settingsStatus('Enter an API key for ' + label + ' to use Tailor with AI.', 'warn');
+      settingsStatus(msg('Enter an API key for {name} to use Tailor with AI.', { name: label }), 'warn');
       focusOn('settings-api-key');
       return;
     }
@@ -2643,7 +2745,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     run.timer = setTimeout(() => { run.timedOut = true; run.controller.abort(); }, REQUEST_TIMEOUT_MS);
     state.run = run;
     setRunning(true);
-    setAiStatus('Asking ' + label + ' (' + model + '). This can take a minute...', 'busy');
+    setAiStatus(msg('Asking {name} ({model}). This can take a minute...', { name: label, model }), 'busy');
     try {
       const text = await callProvider({
         provider, model, key, prompt: buildPrompt(state.clean, state.jd), signal: run.controller.signal,
@@ -2677,10 +2779,10 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
 
   async function copyCvText() {
     flushPending();
-    if (isProfileEmpty(state.clean)) { toast('Your Master Profile is empty, so there is nothing to copy.', 'error'); return; }
+    if (isProfileEmpty(state.clean)) { toast(msg('Your Master Profile is empty, so there is nothing to copy.'), 'error'); return; }
     const paper = document.createElement('article');
     renderCurrent(paper, false);
-    if (await copyOut(paperText(paper))) toast((state.view === 'tailored' ? 'Tailored' : 'Master') + ' CV copied as plain text.');
+    if (await copyOut(paperText(paper))) toast(state.view === 'tailored' ? msg('Tailored CV copied as plain text.') : msg('Master CV copied as plain text.'));
   }
 
   async function copyPrompt() {
@@ -2689,10 +2791,10 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     // A pasted answer is judged against the data in this prompt, even if that data changes first.
     state.copiedInputs = snapshotInputs();
     if (await copyOut(combined)) {
-      setAiStatus('Prompt copied. Paste it into any AI chat, then use Paste AI JSON Response.', 'ok');
-      toast('AI prompt copied.');
+      setAiStatus(msg('Prompt copied. Paste it into any AI chat, then use Paste AI JSON Response.'), 'ok');
+      toast(msg('AI prompt copied.'));
     } else {
-      setAiStatus('The browser blocked the clipboard. Copy the prompt from the dialog.', 'warn');
+      setAiStatus(msg('The browser blocked the clipboard. Copy the prompt from the dialog.'), 'warn');
     }
   }
 
@@ -2731,7 +2833,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
 
   function renderProviderStatus() {
     const { provider, models, keys } = state.settings;
-    setText('provider-status', PROVIDERS[provider].label.toUpperCase() + ' / ' + models[provider] + ' / ' + (keys[provider] ? 'KEY SET' : 'NO KEY'));
+    setText('provider-status', PROVIDERS[provider].label.toUpperCase() + ' / ' + models[provider] + ' / ' + (keys[provider] ? msg('KEY SET') : msg('NO KEY')));
   }
 
   function settingsStatus(message, kind = 'idle') {
@@ -2761,7 +2863,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
   function maskKey(masked) {
     const input = $('settings-api-key');
     if (input) input.type = masked ? 'password' : 'text';
-    setText('btn-toggle-key', masked ? 'Show' : 'Hide');
+    setText('btn-toggle-key', masked ? msg('Show') : msg('Hide'));
   }
 
   function openSettings() {
@@ -2787,7 +2889,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
       }
       next.models[id] = String(draft.models[id] || '').trim().replace(/^models\//, '') || defaultModel;
       if (/[^\x21-\x7e]/.test(next.models[id])) {
-        settingsStatus(label + ': the model name must not contain spaces or special characters.', 'error');
+        settingsStatus(label + ': ' + msg('the model name must not contain spaces or special characters.'), 'error');
         return;
       }
     }
@@ -2795,11 +2897,11 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     const problem = storage.set(KEYS.settings, JSON.stringify(next));
     renderProviderStatus();
     closeDialog('modal-settings');
-    if (problem) toast('Settings work until you close this page, but they could not be saved: ' + problem.toLowerCase() + '.', 'error');
-    else toast('Settings saved.');
+    if (problem) toast(msg('Settings work until you close this page, but they could not be saved: {problem}.', { problem: problem.toLocaleLowerCase(uiLang) }), 'error');
+    else toast(msg('Settings saved.'));
     // An older error, such as a missing key, may no longer apply.
     const status = $('ai-status');
-    if (status && status.dataset.state === 'error') setAiStatus('Ready.');
+    if (status && status.dataset.state === 'error') setAiStatus(msg('Ready.'));
   }
 
   function clearKeys() {
@@ -2808,7 +2910,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     if (problem) storage.remove(KEYS.settings);
     setValue('settings-api-key', '');
     renderProviderStatus();
-    settingsStatus('All saved API keys were deleted from this browser.', 'ok');
+    settingsStatus(msg('All saved API keys were deleted from this browser.'), 'ok');
   }
 
   function stopModelRequest() {
@@ -2824,21 +2926,21 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     const { provider } = draft;
     let key;
     try { key = cleanApiKey(draft.keys[provider]); } catch (e) { settingsStatus(e.message, 'error'); return; }
-    if (!key) { settingsStatus('Enter an API key first.', 'error'); return; }
+    if (!key) { settingsStatus(msg('Enter an API key first.'), 'error'); return; }
     stopModelRequest();
     const controller = new AbortController();
     draft.request = controller;
     const timer = setTimeout(() => controller.abort(), 30000);
     setDisabled('btn-fetch-models', true);
-    settingsStatus('Loading models...', 'busy');
+    settingsStatus(msg('Loading models...'), 'busy');
     try {
       const models = await fetchModels(provider, key, controller.signal);
       if (draft.request !== controller) return;
       fillModelSuggestions(models);
-      settingsStatus(models.length + ' models loaded. Clear the Model field to see the full list.', 'ok');
+      settingsStatus(msgN(models.length, '{n} model loaded.', '{n} models loaded. Clear the Model field to see the full list.'), 'ok');
     } catch (e) {
       if (draft.request !== controller) return;
-      settingsStatus(e instanceof ApiError && e.kind !== 'abort' ? e.message : 'The model list did not load. Please try again.', 'error');
+      settingsStatus(e instanceof ApiError && e.kind !== 'abort' ? e.message : msg('The model list did not load. Please try again.'), 'error');
     } finally {
       clearTimeout(timer);
       if (draft.request === controller) {
@@ -2882,7 +2984,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     if (from < 0) return;
     if (action === 'remove') {
       const entry = state.profile[list][from];
-      if (!isEntryEmpty(list, entry) && !(await confirmDialog('Remove "' + clip(cardTitle(list, entry)) + '" from your Master Profile?'))) return;
+      if (!isEntryEmpty(list, entry) && !(await confirmDialog(msg('Remove "{title}" from your Master Profile?', { title: clip(cardTitle(list, entry)) })))) return;
       from = find(); // the list may have changed while the dialog was open
       if (from < 0) return;
       state.profile[list].splice(from, 1);
@@ -2924,7 +3026,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     flushPending();
     // A broken draft stays, so the user can fix it.
     if (json && !state.jsonInvalid) syncJsonView(true);
-    if (!json && state.jsonInvalid) toast('The JSON has an error. The form shows the last valid version.', 'error');
+    if (!json && state.jsonInvalid) toast(msg('The JSON has an error. The form shows the last valid version.'), 'error');
     setPressed('btn-view-form', !json);
     setPressed('btn-view-json', json);
     setHidden('profile-form-view', json);
@@ -2936,37 +3038,37 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     const sample = normalizeProfile(SAMPLE_PROFILE);
     const untouched = JSON.stringify(state.clean) === JSON.stringify(sample) && (!state.jd.trim() || state.jd === SAMPLE_JD) && !state.tailored;
     const nothingToLose = untouched || (isProfileEmpty(state.clean) && !state.jd.trim());
-    if (!nothingToLose && !(await confirmDialog('Load the sample? It replaces your Master Profile, job description and tailored CV. Export your profile first if you want to keep it.'))) return;
+    if (!nothingToLose && !(await confirmDialog(msg('Load the sample? It replaces your Master Profile, job description and tailored CV. Export your profile first if you want to keep it.')))) return;
     setJd(SAMPLE_JD);
     storage.set(KEYS.jd, state.jd);
     replaceProfile(sample);
-    toast('Sample profile and job description loaded.');
+    toast(msg('Sample profile and job description loaded.'));
   }
 
   async function importFile(file) {
     if (!file) return;
-    if (file.size > MAX_IMPORT_BYTES) { toast('Import failed: the file is larger than 1 MB.', 'error'); return; }
+    if (file.size > MAX_IMPORT_BYTES) { toast(msg('Import failed: {problem}', { problem: msg('the file is larger than 1 MB.') }), 'error'); return; }
     let profile;
     try {
       const data = JSON.parse((await file.text()).replace(/^\uFEFF/, ''));
-      if (!looksLikeProfile(data)) throw new Error('this file is not an ATS Tailor profile.');
+      if (!looksLikeProfile(data)) throw new Error(msg('this file is not an ATS Tailor profile.'));
       profile = normalizeProfile(data);
     } catch (e) {
-      toast('Import failed: ' + (e instanceof SyntaxError ? 'the file is not valid JSON.' : e.message), 'error');
+      toast(msg('Import failed: {problem}', { problem: e instanceof SyntaxError ? msg('the file is not valid JSON.') : e.message }), 'error');
       return;
     }
     flushPending();
-    if (!isProfileEmpty(state.clean) && !(await confirmDialog('Replace your current Master Profile with "' + clip(file.name, 60) + '"? The tailored CV is removed as well.'))) return;
+    if (!isProfileEmpty(state.clean) && !(await confirmDialog(msg('Replace your current Master Profile with "{file}"? The tailored CV is removed as well.', { file: clip(file.name, 60) })))) return;
     replaceProfile(profile);
-    toast('Profile imported.');
+    toast(msg('Profile imported.'));
   }
 
   async function discardTailored() {
-    if (!state.tailored || !(await confirmDialog('Discard the tailored CV? This cannot be undone. Your Master Profile stays as it is.'))) return;
+    if (!state.tailored || !(await confirmDialog(msg('Discard the tailored CV? This cannot be undone. Your Master Profile stays as it is.')))) return;
     state.tailored = null;
     saveTailored();
     refreshDerived();
-    setAiStatus('Tailored version discarded.');
+    setAiStatus(msg('Tailored version discarded.'));
     focusOn('btn-show-master');
   }
 
@@ -2980,11 +3082,11 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
-    toast('Profile exported. The file does not contain API keys.');
+    toast(msg('Profile exported. The file does not contain API keys.'));
   }
 
   async function resetAll() {
-    if (!(await confirmDialog('Delete everything from this browser? This removes your Master Profile, job description, tailored CV, settings and API keys. It cannot be undone.'))) return;
+    if (!(await confirmDialog(msg('Delete everything from this browser? This removes your Master Profile, job description, tailored CV, settings and API keys. It cannot be undone.')))) return;
     setJd('');
     replaceProfile(emptyProfile(), false);
     state.persistProfile = true;
@@ -2993,17 +3095,18 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     if (cleared) {
       storage.set(KEYS.profile, JSON.stringify(state.clean));
       storage.set(KEYS.jd, '');
+      if (uiLang !== 'en') storage.set(KEYS.language, uiLang);
     }
     state.settings = loadSettings();
     renderProviderStatus();
-    setAiStatus('Ready.');
-    setText('save-status', cleared ? 'ALL DATA DELETED' : 'BROWSER STORAGE IS BLOCKED');
-    toast(cleared ? 'All data was deleted from this browser.' : 'The form was cleared, but the browser blocked access to its storage.', cleared ? 'ok' : 'error');
+    setAiStatus(msg('Ready.'));
+    setSaveStatus(cleared ? 'ALL DATA DELETED' : 'BROWSER STORAGE IS BLOCKED');
+    toast(cleared ? msg('All data was deleted from this browser.') : msg('The form was cleared, but the browser blocked access to its storage.'), cleared ? 'ok' : 'error');
   }
 
   function printCv() {
     flushPending();
-    if (isProfileEmpty(state.clean)) { toast('Your Master Profile is empty, so there is nothing to print.', 'error'); return; }
+    if (isProfileEmpty(state.clean)) { toast(msg('Your Master Profile is empty, so there is nothing to print.'), 'error'); return; }
     window.print();
   }
 
@@ -3026,6 +3129,41 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     beforePrint = null;
   }
 
+  // Every text of index.html with its English original, so the page can change its language.
+  let pageTexts = [];
+  function collectPageTexts() {
+    const keep = (english, show) => { if (/\p{L}/u.test(english)) pageTexts.push({ english, show }); };
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const node = n, [, before, text, after] = n.data.match(/^(\s*)([^]*?)(\s*)$/);
+      keep(text.replace(/\s+/g, ' '), (s) => { node.data = before + s + after; });
+    }
+    for (const name of ['placeholder', 'aria-label']) {
+      for (const node of document.querySelectorAll('[' + name + ']')) keep(node.getAttribute(name), (s) => node.setAttribute(name, s));
+    }
+  }
+
+  function showLanguage(lang) {
+    uiLang = lang && hasOwn(TRANSLATIONS, lang) ? lang : 'en';
+    document.documentElement.lang = uiLang;
+    setValue('ui-language', uiLang);
+    for (const { english, show } of pageTexts) show(msg(english));
+  }
+
+  /** Changes only the interface. The CV, the job description and the settings stay as they are. */
+  function switchLanguage(lang) {
+    flushPending();
+    showLanguage(lang);
+    const problem = storage.set(KEYS.language, uiLang);
+    renderForm();
+    renderProviderStatus();
+    refreshDerived();
+    if (state.jsonInvalid) commitJson();
+    if (!state.run) setAiStatus(msg('Ready.'));
+    if (problem) reportSave(problem);
+    else setSaveStatus(...saveStatus);
+  }
+
   function bindEvents() {
     on('btn-load-sample', 'click', loadSample);
     on('btn-import-json', 'click', () => { const f = $('file-import'); if (f) f.click(); });
@@ -3036,6 +3174,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     on('btn-export-json', 'click', exportProfile);
     on('btn-reset-all', 'click', resetAll);
     on('btn-open-settings', 'click', openSettings);
+    on('ui-language', 'change', (e) => switchLanguage(e.target.value));
 
     on('btn-view-form', 'click', () => showProfileView('form'));
     on('btn-view-json', 'click', () => showProfileView('json'));
@@ -3099,7 +3238,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     window.addEventListener('pagehide', flushPending);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushPending(); });
     window.addEventListener('storage', (e) => {
-      if (e.key === null || e.key === KEYS.profile || e.key === KEYS.jd) setText('save-status', 'CHANGED IN ANOTHER TAB. RELOAD TO UPDATE');
+      if (e.key === null || e.key === KEYS.profile || e.key === KEYS.jd) setSaveStatus('CHANGED IN ANOTHER TAB. RELOAD TO UPDATE');
       // Without this, a key deleted in another tab would be saved again from here.
       if (e.key === null || e.key === KEYS.settings) {
         state.settings = loadSettings();
@@ -3129,7 +3268,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     }
   }
 
-  /** Reads the stored data into `state` and returns the text for the save status. */
+  /** Reads the stored data into `state` and returns the English text for the save status. */
   function loadState() {
     state.settings = loadSettings();
     const storedJd = storage.get(KEYS.jd);
@@ -3146,8 +3285,8 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
         state.profile = normalizeProfile(JSON.parse(raw));
       } catch (e) {
         state.persistProfile = !storage.set(KEYS.corrupt, raw);
-        message = 'STORED PROFILE IS UNREADABLE. ' + (state.persistProfile ? 'COPY KEPT AS ' + KEYS.corrupt : 'IT WAS NOT CHANGED');
-        toast('Your stored profile could not be read, so the form starts empty. The damaged data was not deleted.', 'error');
+        message = state.persistProfile ? 'STORED PROFILE IS UNREADABLE. COPY KEPT AS {key}' : 'STORED PROFILE IS UNREADABLE. IT WAS NOT CHANGED';
+        toast(msg('Your stored profile could not be read, so the form starts empty. The damaged data was not deleted.'), 'error');
       }
     }
     state.clean = normalizeProfile(state.profile);
@@ -3159,6 +3298,8 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
   function init() {
     const missing = REQUIRED_IDS.filter((id) => !$(id));
     if (missing.length) console.warn('ATS Tailor: missing elements in index.html: ' + missing.join(', '));
+    collectPageTexts(); // before anything else is written into the page
+    showLanguage(storage.get(KEYS.language));
     const message = loadState();
     bindEvents();
     setValue('jd-input', state.jd);
@@ -3166,10 +3307,10 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     syncJsonView(true);
     renderProviderStatus();
     setRunning(false);
-    setAiStatus('Ready.');
+    setAiStatus(msg('Ready.'));
     refreshDerived();
     watchPaperWidth(); // measures the rendered paper, so it comes last
-    setText('save-status', message);
+    setSaveStatus(message, { key: KEYS.corrupt });
   }
 
   // Pure functions for tests and the console. Nothing here reads keys or changes the page.
@@ -3178,6 +3319,7 @@ Return one JSON object and nothing else: no markdown, no code fences, no comment
     containsTerm: (text, term) => containsTerm(indexText(text), term),
     buildPrompt, extractJson, validateResponse, parseAiJson, extractNumbers, applyIntegrityGuard, describeHttpError,
     cleanApiKey, localizeDate, shortUrl, toAsciiFilename, splitCommas,
+    getInterfaceTexts: () => Object.values(LISTS).flatMap((l) => [l.noun, ...l.fields.flatMap((f) => [f.label, f.help, f.placeholder])]).filter(Boolean),
     getSampleProfile: () => normalizeProfile(SAMPLE_PROFILE),
     getSampleJd: () => SAMPLE_JD,
     getResponseSchema: () => JSON.parse(JSON.stringify(RESPONSE_SCHEMA))

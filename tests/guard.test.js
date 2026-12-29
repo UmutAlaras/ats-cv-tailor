@@ -81,6 +81,48 @@ test('keeps honest rewording in and into Turkish', () => {
   judgeAll('kept', EXPORTER, {}, [['exp-1', 'Prepared letter of credit and customs documents for exports worth 2.5 million dollars per year.']]);
 });
 
+const TRADER = {
+  personal: { fullName: 'Jo Ray' },
+  summary: 'Export specialist with 5 years of experience.',
+  experience: [{
+    id: 'exp-1', role: 'Export Specialist', company: 'Finch', startDate: '2020', endDate: '2022',
+    bullets: ['Prepared customs documents for exports worth $2.5 million per year.', 'Reduced freight costs by 12% in 3 months.', 'Tracked 1,500 orders in SAP with ten carriers.']
+  }],
+  skills: [{ category: 'Tools', items: ['SAP', 'Excel'] }]
+};
+
+test('Portuguese: keeps honest translations and removes invented numbers', () => {
+  judgeAll('kept', TRADER, { jdLang: 'pt' }, [
+    ['summary', 'Especialista em exportação com 5 anos de experiência.'],
+    ['exp-1', 'Preparou a documentação aduaneira de exportações no valor de 2,5 milhões de dólares por ano.'],
+    ['exp-1', 'Reduziu os custos de frete em 12 por cento em 3 meses.'],
+    ['exp-1', 'Acompanhou 1.500 pedidos no SAP com dez transportadoras.']
+  ]);
+  judgeAll('removed', TRADER, { jdLang: 'pt' }, [
+    ['summary', 'Especialista em exportação com 12 anos de experiência.'],
+    ['exp-1', 'Gerenciou um orçamento de R$ 12 mil.'],
+    ['exp-1', 'Preparou exportações no valor de 3 milhões de reais.']
+  ]);
+  judgeAll('warned', TRADER, { jdLang: 'pt' }, [['exp-1', 'Coordenou o trabalho em sete países.']]);
+});
+
+test('Russian: keeps honest translations and removes invented numbers', () => {
+  judgeAll('kept', TRADER, { jdLang: 'ru' }, [
+    ['summary', 'Специалист по экспорту с опытом работы 5 лет.'],
+    ['summary', 'Специалист по экспорту с 5-летним опытом.'],
+    ['exp-1', 'Подготовил таможенные документы для экспорта на 2,5 млн долларов в год.'],
+    ['exp-1', 'Сократил затраты на фрахт на 12 процентов за 3 месяца.'],
+    ['exp-1', 'Отследил 1 500 заказов в SAP, работал с десятью перевозчиками.']
+  ]);
+  judgeAll('removed', TRADER, { jdLang: 'ru' }, [
+    ['summary', 'Специалист по экспорту с опытом работы 12 лет.'],
+    ['exp-1', 'Управлял бюджетом 12 млн руб.'],
+    ['exp-1', 'Сократил затраты за 12 месяцев.']
+  ]);
+  judgeAll('removed', TRADER, { jdLang: 'ru', missing: ['Аккредитив'] }, [['exp-1', 'Работал с аккредитивами в SAP.']]);
+  judgeAll('warned', TRADER, { jdLang: 'ru' }, [['exp-1', 'Работал с семью странами.'], ['exp-1', 'Готовил таможенные документы для Газпрома.']]);
+});
+
 test('removes invented numbers, also in unusual spellings', () => judgeAll('removed', DEVELOPER, {}, [
   ['summary', 'Backend developer with 8 years of experience.'],
   ['exp-1', 'Improved latency 12x on AWS.'],
