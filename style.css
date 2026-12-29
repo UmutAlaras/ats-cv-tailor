@@ -649,7 +649,7 @@
   }
 
   .audit-item::before {
-    content: "INFO";
+    content: attr(data-label);
     flex: 0 0 4.5rem;
     color: var(--muted);
     font-size: 0.75rem;
@@ -657,12 +657,10 @@
   }
 
   .audit-item[data-level="removed"]::before {
-    content: "REMOVED";
     color: var(--error);
   }
 
   .audit-item[data-level="warning"]::before {
-    content: "WARNING";
     color: var(--warn);
   }
 
@@ -1119,7 +1117,7 @@
   }
 
   #cv-paper [data-edit]:empty::before {
-    content: "Left out";
+    content: attr(data-empty);
     color: #595959;
     font-style: italic;
   }

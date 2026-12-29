@@ -14,6 +14,8 @@ It exists because AI-written CVs often contain invented facts, and because many 
 - Line-by-line editing of the tailored CV in the preview.
 - Copy as plain text, for application forms with a text field.
 - A4 preview with a page estimate, for both the master and the tailored version.
+- CVs in seven languages: English, Turkish, German, French, Spanish, Portuguese and Russian.
+- Interface in English or Turkish. It does not affect the language of the CV.
 - PDF export through the browser's print function: one column, standard fonts, no images or tables.
 - Everything is saved in your browser. A fictional sample profile is included.
 
@@ -165,16 +167,25 @@ This is the format of the JSON view and of exported files. Missing fields are fi
 - Use a restricted key and set a spend limit.
 - Free tiers may use your input for training. Check the provider's terms, or use a paid tier.
 
-## Output languages
+## Languages
 
-The AI writes the CV in the language of the job description. Section headings, month names and words such as "Present" and "expected" in dates are localised for English, Turkish, German, French and Spanish. In other languages the headings are normally English, and similar languages can be mistaken for one of the five: a Portuguese posting, for example, gets Spanish headings.
+### CV
+
+The AI writes the CV in the language of the job description. These languages are fully supported: English, Turkish, German, French, Spanish, Portuguese and Russian. That covers language detection, section headings, dates, the keyword scan with inflected forms, and the units and amounts that the integrity guard compares.
+
+In other languages the AI still writes the CV, but the headings are normally English and the keyword scan finds little. A closely related language can be mistaken for a supported one.
 
 These stay as you typed them: skills and their categories, companies, project names, technologies, education, languages, certifications and locations. Entries that the AI leaves out are kept in the language of your profile. For a CV fully in one language, change those lines with **Edit text**, or keep a second profile file in that language.
+
+### Interface
+
+The list at the top right switches between English and Turkish. The English texts in the code are the keys of the translations in `lang-tr.js`. To add a language, follow the note at the top of that file. The tests report every text without a translation.
 
 ## Known limits
 
 - Tested only in Chromium. Other browsers need to be recent; layout and printing there are unverified.
 - The provider integrations were tested with simulated responses, not with the real APIs.
+- The Portuguese and Russian headings, terms and rules have not been reviewed by native speakers.
 - No tool can guarantee how an ATS reads or ranks a CV.
 - The keyword scan uses a built-in list, strongest in trade, logistics, business and software. Specialist terms from other fields can be missed.
 - The page count is an estimate. Check the print preview.
@@ -188,13 +199,14 @@ The tests need Node.js 22 or later and no packages:
 node --test
 ```
 
-They cover the integrity guard, the answer parser, the prompt, the keyword scan and the page structure. GitHub Actions runs them for every pull request and every push to `main`.
+They cover the integrity guard, the answer parser, the prompt, the keyword scan, the translations and the page structure. GitHub Actions runs them for every pull request and every push to `main`.
 
 ## Project structure
 
 ```text
 index.html   Page structure, dialogs and content security policy
 style.css    Screen interface, A4 preview and print rules
+lang-tr.js   Turkish interface texts
 app.js       State, keyword scan, prompt, providers, integrity guard, preview
 tests/       Tests for the pure functions and the page structure
 README.md    This file

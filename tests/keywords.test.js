@@ -83,6 +83,18 @@ test('a city in the title is not a skill', () => {
   hasNot(keywords.map((k) => k.term), 'Lyon');
 });
 
+test('other fields: software in Portuguese and Russian, marketing in German', () => {
+  const terms = (text) => app.extractKeywords(text).keywords.map((k) => k.term);
+  const pt = terms('Desenvolvedor Backend (Remoto)\nRequisitos:\n- Experiência em Python, Go e PostgreSQL\n- Testes unitários e Docker\nVocê vai trabalhar com a nossa equipe.');
+  has(pt, 'Python', 'Go', 'PostgreSQL', 'Docker', 'Testes unitários');
+  hasNot(pt, 'Remoto', 'Requisitos');
+  const ru = terms('Разработчик (Middle)\nМы ожидаем:\n- Опыт работы с Docker и Kafka\n- Понимание принципов машинного обучения\nМы предлагаем гибкий график и ДМС.');
+  has(ru, 'Docker', 'Kafka', 'Машинное обучение');
+  hasNot(ru, 'Middle', 'ДМС');
+  const de = terms('Du unterstützt unser Team bei Kampagnen in Google Ads.\n- Mitarbeit bei der Suchmaschinenoptimierung und in Social Media');
+  has(de, 'Google Ads', 'Suchmaschinenoptimierung', 'Social Media');
+});
+
 test('detects the supported languages', () => {
   const samples = {
     en: 'We are looking for a colleague who will work with our team in the warehouse.',
