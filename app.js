@@ -1143,7 +1143,8 @@ Cross-Functional Collaboration|cross-functional teams|cross-functional`]
   function profileForPrompt(profile) {
     const p = normalizeProfile(profile);
     // People also write their name or email in free text, and the UI promises not to send them.
-    const secrets = PERSONAL_KEYS.filter((k) => k !== 'headline' && k !== 'location').map((k) => p.personal[k]).filter((s) => s.length >= 5)
+    const secrets = PERSONAL_KEYS.filter((k) => k !== 'headline' && k !== 'location').map((k) => p.personal[k])
+      .flatMap((s) => [s, shortUrl(s)]).filter((s) => s.length >= 5) // a link may be written in full or in short
       .map((s) => new RegExp(s.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&'), 'giu'));
     const redact = (s) => secrets.reduce((text, secret) => text.replace(secret, '[private]'), s);
     const out = { headline: redact(p.personal.headline), summary: redact(p.summary) };
