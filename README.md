@@ -33,8 +33,10 @@ Then open <http://localhost:8000>. The first visit shows sample data. Select **R
 
 1. Push the repository to GitHub.
 2. Open **Settings > Pages**.
-3. Under **Build and deployment**, choose **Deploy from a branch**, then `main` and `/ (root)`, and save.
-4. The app appears at `https://<username>.github.io/ats-cv-tailor/`.
+3. Under **Build and deployment**, choose **GitHub Actions** as the source.
+4. The next push to `main` publishes the app at `https://<username>.github.io/ats-cv-tailor/`. To publish without a push, run the workflow **Publish site** in the **Actions** tab.
+
+The workflow in `.github/workflows/pages.yml` runs the tests first, so a broken version does not replace the live one. A new file that the page loads must be added to its copy step.
 
 All paths are relative, so it also works under another repository name.
 
